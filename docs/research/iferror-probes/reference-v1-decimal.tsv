@@ -41,7 +41,9 @@ IfError(1/0, ErrorResult)	Decimal	Blank
 IfError(1/0, With(FirstError, Kind))	Decimal	Decimal(13)
 With({x: 4}, IfError(x/0, x + FirstError.Kind))	Decimal	Decimal(17)
 IfError(1/0, FirstError, Blank())	{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	{Details:Blank,Kind:Number(13),Message:"Invalid operation: division by zero.",Observed:Blank,Source:Blank}
+IfError(1/0, FirstError.Details, Blank())	{HttpResponse:Text,HttpStatusCode:Number}	Blank
 IfError(1/0, AllErrors, Blank())	Table{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	Table[{Details:Blank,Kind:Number(13),Message:"Invalid operation: division by zero.",Observed:Blank,Source:Blank}]
+IfError(1/0, ThisRecord, Blank())		ERRORS:Error 13-23: Name isn't valid. 'ThisRecord' isn't recognized.|Error 0-7: The function 'IfError' has some invalid arguments.
 IfError(1/0, First(AllErrors), Blank())	{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	{Details:Blank,Kind:Number(13),Message:"Invalid operation: division by zero.",Observed:Blank,Source:Blank}
 IfError(1/0, First(AllErrors).Message, "default")	Text	"Invalid operation: division by zero."
 IfError(1/0, DropColumns(FirstError, Message).Kind, 0)	Decimal	Decimal(13)

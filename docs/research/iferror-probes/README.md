@@ -16,7 +16,7 @@ TZ=UTC dotnet run --no-build --project tools/reference-harness -- probe decimal 
   > docs/research/iferror-probes/reference-v1-decimal.tsv
 ```
 
-The 54 formulas probe arity, multiple value/replacement pairs and an optional default, lazy
+The 56 formulas probe arity, multiple value/replacement pairs and an optional default, lazy
 evaluation, Blank and Error results, scalar coercion, record/table result unions, diagnostics,
 outer `With` scope, `FirstError`/`AllErrors`, and the sealed system-record boundary.
 
@@ -34,7 +34,8 @@ outer `With` scope, `FirstError`/`AllErrors`, and the sealed system-record bound
 - `FirstError` and `AllErrors` are in scope only inside replacement expressions (argument indexes
   1, 3, ...). The final default is not in this scope. `FirstError.Kind` is the numeric Power Fx
   `ErrorKind`, `FirstError.Message` is localized, and `AllErrors` preserves every Error in order.
-  `ErrorResult` is declared in the scope type but evaluates as Blank in the pinned interpreter.
+  `ErrorResult` is declared in the scope type but evaluates as Blank in the pinned interpreter;
+  `ThisRecord` is not a recognized alias in this scope.
 - The pinned `ReifiedError` record has `Details`, `Kind`, `Message`, `Observed`, and `Source`.
   `Details` has `HttpResponse: Text` and `HttpStatusCode: Number`; the tested interpreter-produced
   errors populate Kind and Message and leave Details, Observed and Source Blank. For the existing
