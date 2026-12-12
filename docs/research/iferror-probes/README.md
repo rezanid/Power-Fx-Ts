@@ -71,3 +71,13 @@ Three supplemental runtime-message probes were captured after implementation wor
 additional existing error producers identified during verification. Inputs and both profile outputs
 are in `iferror-runtime-message-inputs.txt` and `iferror-runtime-message-v1-{float,decimal}.tsv`.
 They verify invalid Boolean coercion, implicit invalid numeric coercion and Decimal Round overflow.
+
+## Independent-review probes
+
+The six review formulas in `iferror-review-inputs.txt` and their float/decimal outputs were captured
+from the pinned C# harness before changing the implementation for review feedback. Both sealed
+`AddColumns` cases produce the upstream system-record diagnostics. Float power overflow yields
+`Numeric` with message `Overflow`; a negative base with a fractional exponent yields the distinct
+non-finite `Power` message, and zero to a negative exponent remains `Div0`. The empty-record branch
+unions to the sealed Error record schema: selecting the error branch returns `FirstError`, while
+selecting the empty-record default returns that schema with all fields Blank.
