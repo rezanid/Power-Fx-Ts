@@ -46,8 +46,14 @@ All five sealed-system transformation cases are asserted as unsupported; all oth
 match static type, result and diagnostics.
 The review fixes preserve Error identity through `Table` and `With`, match Power overflow/NaN/
 divide-by-zero messages and empty-record unions, and check cancellation per reified error. Final
-compatibility verdicts have no transitions against the reviewed PR head (14,959 float and 16,173
-decimal cases); baseline-to-final transitions remain unchanged at 81 and 95 `unsupported` → `pass`,
-with zero pass-to-non-pass regressions. See
+compatibility verdicts have no transitions against reviewed head
+`e6479e50545148c01b88770689e836488580b4a5` (14,959 float and 16,173 decimal cases); baseline-to-final
+transitions remain unchanged at 81 and 95 `unsupported` → `pass`, with zero pass-to-non-pass
+regressions. See
 [`iferror-probes`](iferror-probes/README.md) and
 [`packages/engine/test/iferror.test.ts`](../../packages/engine/test/iferror.test.ts).
+
+The two reverse-order empty-record probes were captured from the pinned C# reference before the
+fix and replayed in both profiles. The sealed Error type is the static result in both cases; selecting
+`{}` yields all five fields Blank, while selecting `e` yields Kind 13 and
+`Invalid operation: division by zero.`.

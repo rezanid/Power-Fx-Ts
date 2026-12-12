@@ -54,7 +54,9 @@ export function unionTypes(left: FormulaType, right: FormulaType): FormulaType |
 }
 
 export function unionRecords(a: RecordTypeOf, b: RecordTypeOf): RecordTypeOf | undefined {
+  // PowerFxV1 preserves a sealed Error record when the other side is the empty ordinary record.
   if (a.fields.length === 0 && a.system === undefined && b.system === "Error") return b;
+  if (a.system === "Error" && b.fields.length === 0 && b.system === undefined) return a;
   if (a.system !== b.system) return undefined;
   const byName = new Map(a.fields.map((f) => [f.name, f]));
   for (const f of b.fields) {

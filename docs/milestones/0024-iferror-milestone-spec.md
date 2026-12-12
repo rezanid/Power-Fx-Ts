@@ -38,8 +38,10 @@ recovery, new error producers, new host capabilities, unrelated refactoring and 
   `With(FirstError, ...)` / `ThisRecord`. The Table row stays sealed and the outer Table type
   remains unmarked, matching the pinned binder; those `AddColumns` forms remain explicitly
   unsupported.
-  An empty ordinary record adopts the sealed Error record result type in the IfError fold. If that
-  branch is selected, all fields of the reified schema are Blank.
+  An empty ordinary record adopts the sealed Error record result type in the IfError fold in either
+  operand order. The pinned union exempts the empty record from sealed-type rejection; for a sealed
+  left operand it retains that sealed type. At runtime the selected branch conforms to that type,
+  so selecting `{}` yields all fields of the reified schema as Blank.
 - Power infinity produces Numeric/`Overflow`; a negative base with a fractional exponent produces
   the non-finite message naming `Power`; zero to a negative exponent remains Div0. `AllErrors`
   reification checks cancellation for each caught error before replacement evaluation, without
@@ -56,19 +58,21 @@ Original probes use `Features.PowerFxV1`, `en-US`, `UTC`, and both `v1-float` (`
 run with .NET SDK 10.0.403 / runtime 10.0.14 on macOS Arm64. The 60 original formulas and outputs
 were committed before engine changes. Three supplemental runtime-message inputs and outputs were
 captured later to verify additional existing error producers. Seven independent-review formulas and
-outputs were captured from the pinned C# reference in both profiles before review fixes; see
+outputs were captured from the pinned C# reference in both profiles before review fixes. Two
+reverse-order empty-record probes were captured and committed before the union fix; see
 [`iferror-probes`](../research/iferror-probes/README.md).
 
 ## Verification and delivery
 
 - Replay all 60 original probe formulas and supplemental runtime-message probes in both profiles;
   assert all five sealed-system transformation cases remain explicitly unsupported and replay the
-  seven review probes (excluding the intentional unsupported diagnostics) in both profiles.
+  seven review probes (excluding the intentional unsupported diagnostics) and both reverse-order
+  empty-record probes in both profiles. The original `{}` final-default probes remain included.
 - Run `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm format:check`, and both `compat v1-float` and
   `compat v1-decimal` profiles.
 - Compare final per-case verdicts against the identical baseline case sets; require zero
   pass-to-non-pass regressions, report all other transitions separately, and keep the existing
-  `Text()` failure independent. The follow-up review run also compares against the reviewed PR head.
+  `Text()` failure independent. The follow-up runs also compare against the reviewed PR heads.
 - Update compatibility reports, before/after evidence, inventory, provenance and handoff. Open a
   draft PR only after final changes are committed and pushed; verify final-head CI. Stop for
   independent review and owner acceptance. Do not merge or begin another milestone.

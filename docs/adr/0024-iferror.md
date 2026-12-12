@@ -49,8 +49,11 @@ cannot erase their identity. Direct field access, `First`, `CountRows`, `DropCol
 remains unmarked, as in the pinned binder. `AddColumns` on either sealed source and `RenameColumns` on
 sealed values remain explicitly unsupported instead of being treated as equivalent. The reference
 emits specific compile diagnostics. In IfError result unions, an empty ordinary record adopts the
-sealed Error record type, and selecting that empty branch yields the reified Error schema with Blank
-fields. No general sealed-system type framework is introduced.
+sealed Error record type regardless of operand order. This matches the pinned DType union: an empty
+record is exempted from the sealed-type rejection, and unioning it on the right retains the sealed
+left record. At runtime IfError applies its inferred record type to the selected branch, so selecting
+the empty record yields the reified Error schema with Blank fields. No general sealed-system type
+framework is introduced.
 
 The interpreter checks cancellation before reifying each entry in `AllErrors`. These checks do not
 consume evaluation-budget steps: the documented budget remains one step per evaluated node and
@@ -70,5 +73,7 @@ The 60 original pre-implementation formulas and both reference outputs are in
 seven independent-review probes are identified separately there. The review probes were captured
 from the pinned C# harness in both profiles before implementation changes. Both profile fixtures
 cover arity, lazy evaluation, scalar and aggregate result typing/coercion, Blank/Error, ordered
-errors, scopes, fields, diagnostics and the sealed-system boundary. The milestone spec records
-compatibility comparisons, checks and known limitations.
+errors, scopes, fields, diagnostics and the sealed-system boundary. Two reverse-order empty-record
+probes were captured and committed before the symmetric union fix; their C# type/value outputs are
+recorded alongside the formulas. The milestone spec records compatibility comparisons, checks and
+known limitations.

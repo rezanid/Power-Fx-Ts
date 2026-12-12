@@ -35,6 +35,7 @@ describe.each(["float", "decimal"] as const)(
       engine,
       loadProbe(`iferror-review-v1-${mode}.tsv`).filter((row) => !sealedSystemCases.has(row.expr)),
     );
+    replayRows(engine, loadProbe(`iferror-reverse-union-v1-${mode}.tsv`));
 
     for (const expression of sealedSystemCases) {
       it(`keeps unsupported sealed-system transformation explicit: ${expression}`, async () => {
@@ -167,6 +168,56 @@ describe("IfError evaluation contract", () => {
       value: "Overflow",
     });
   });
+
+  describe.each(["float", "decimal"] as const)(
+    "IfError reverse-order empty-record union (%s)",
+    (mode) => {
+      const engine = new Engine({ numberMode: mode });
+      const cases = [
+        {
+          expression: "IfError(1/0, With({e:FirstError}, IfError(1/0, {}, e)), Blank())",
+          message: "Blank",
+          kind: "Blank",
+        },
+        {
+          expression: "IfError(1/0, With({e:FirstError}, IfError(1, {}, e)), Blank())",
+          message: "Invalid operation: division by zero.",
+          kind: "Number",
+        },
+      ] as const;
+
+      it.each(cases)(
+        "preserves the sealed Error schema when $expression selects its branch",
+        async ({ expression, message, kind }) => {
+          const checked = engine.check(expression);
+          expect(checked.ok).toBe(true);
+          expect(checked.type).toMatchObject({ kind: "Record", system: "Error" });
+
+          const result = await engine.evaluate(expression);
+          expect(result.kind).toBe("value");
+          if (result.kind !== "value" || result.value.kind !== "Record") {
+            throw new Error("expected the sealed Error record value");
+          }
+
+          const fields = new Map(result.value.fields.map((field) => [field.name, field.value]));
+          expect([...fields.keys()]).toEqual(["Details", "Kind", "Message", "Observed", "Source"]);
+          expect(fields.get("Details")?.kind).toBe("Blank");
+          expect(fields.get("Observed")?.kind).toBe("Blank");
+          expect(fields.get("Source")?.kind).toBe("Blank");
+          if (kind === "Blank") {
+            expect(fields.get("Kind")?.kind).toBe("Blank");
+            expect(fields.get("Message")).toMatchObject({ kind: "Blank" });
+          } else {
+            const errorKind = fields.get("Kind");
+            expect(errorKind?.kind).toBe("Number");
+            if (errorKind?.kind !== "Number") throw new Error("expected Div0 ErrorKind");
+            expect(engine.formatNumber(errorKind.value)).toBe("13");
+            expect(fields.get("Message")).toEqual({ kind: "Text", value: message });
+          }
+        },
+      );
+    },
+  );
 
   it("unions an empty record with the sealed Error result type", async () => {
     for (const expression of ["IfError(1/0, FirstError, {})", "IfError(1, FirstError, {})"]) {
