@@ -1,0 +1,2 @@
+IfError(1/0, With({e:FirstError}, IfError(1/0, {}, e)), Blank())
+IfError(1/0, With({e:FirstError}, IfError(1, {}, e)), Blank())

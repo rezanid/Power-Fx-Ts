@@ -81,3 +81,16 @@ from the pinned C# harness before changing the implementation for review feedbac
 non-finite `Power` message, and zero to a negative exponent remains `Div0`. The empty-record branch
 unions to the sealed Error record schema: selecting the error branch returns `FirstError`, while
 selecting the empty-record default returns that schema with all fields Blank.
+
+## Reverse-order empty-record union probes
+
+The two formulas in `iferror-reverse-union-inputs.txt` and the paired profile outputs were captured
+from the pinned C# harness before the reverse-order fix. Both compile to the sealed Error record
+type. When `{}` is selected, all five Error-record fields read Blank; when the sealed `e` branch is
+selected, Kind is 13 and Message is `Invalid operation: division by zero.`.
+
+The type-fold order explains the asymmetry. `IfError` starts with its final possible result `e`,
+then unions the fallback `{}`. `DType.TryUnionWithCoerce` lets an empty record through the sealed
+type guard; `DType.UnionCore` retains the sealed left type because the right empty record is
+unsealed. At evaluation, `Library.IfError` applies the inferred compile-time record type to the
+selected branch via `MaybeAdjustToCompileTimeType` / `CompileTimeTypeWrapperRecordValue.AdjustType`.
