@@ -12,6 +12,11 @@ informed by corpus behavior and `BaseRunner.cs`. The test-suite reader (`package
 `profile.ts`, `runner.ts`) is an original implementation of the upstream `.txt` format and applicability
 rules, informed by `TestRunner.cs` and `BaseRunner.cs`.
 
+Authoring parameter names for `Round` and `IfError` in
+`packages/core/src/functions/signature.ts` follow pinned `Texl/Builtins/Round.cs`,
+`Texl/Builtins/IfError.cs`, and `src/strings/PowerFxResources.en-US.resx` (MIT,
+Copyright Microsoft Corporation); the repeating structure follows `IfError.cs`.
+
 `docs/research/scalar-text-probes/`, `packages/engine/test/fixtures/scalar-text-probe.*.tsv`, and
 `docs/research/scalar-text-before-after.cases.tsv` contain reference probe or comparison data
 generated from the pinned `Len.txt`, `Lower.txt`, and `Upper.txt` corpus and harness.
