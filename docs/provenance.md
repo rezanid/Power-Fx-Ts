@@ -55,7 +55,7 @@ contain pre-implementation Round/RoundDown/RoundUp probes from pinned Core `Texl
 Arm64 and record Decimal intermediate rounding/underflow and overflow, Float epsilon/scaling order,
 signed zero, precision clamping/coercion, diagnostics and paired RoundDown/Trunc observations.
 No upstream implementation code or test data is copied.
-`docs/research/iferror-probes/` contains 56 original pre-implementation formulas and outputs from
+`docs/research/iferror-probes/` contains 58 original pre-implementation formulas and outputs from
 the pinned `IfError` binder/interpreter and `IfError.txt` / `IfError_V1Compat.txt` behavior. The
 float and decimal captures use `PowerFxV1`, en-US, UTC, and .NET 10.0.14/macOS arm64; they record
 return types, values, diagnostics, evaluation behavior, error-scope fields and the sealed-record

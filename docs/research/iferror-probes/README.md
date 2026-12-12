@@ -16,7 +16,7 @@ TZ=UTC dotnet run --no-build --project tools/reference-harness -- probe decimal 
   > docs/research/iferror-probes/reference-v1-decimal.tsv
 ```
 
-The 56 formulas probe arity, multiple value/replacement pairs and an optional default, lazy
+The 58 formulas probe arity, multiple value/replacement pairs and an optional default, lazy
 evaluation, Blank and Error results, scalar coercion, record/table result unions, diagnostics,
 outer `With` scope, `FirstError`/`AllErrors`, and the sealed system-record boundary.
 
@@ -30,7 +30,8 @@ outer `With` scope, `FirstError`/`AllErrors`, and the sealed system-record bound
 - Blank is not Error and passes through unchanged. The static result type is inferred only from
   possible results: the last value (or final default) is considered first, followed by replacement
   results. Scalar results are coerced to that left-biased type; compatible record/table results are
-  conformed. An Error-typed input value does not itself become the result type.
+  conformed. Empty text coerced as a result becomes Blank. Value expressions before the final
+  value are not return-type candidates.
 - `FirstError` and `AllErrors` are in scope only inside replacement expressions (argument indexes
   1, 3, ...). The final default is not in this scope. `FirstError.Kind` is the numeric Power Fx
   `ErrorKind`, `FirstError.Message` is localized, and `AllErrors` preserves every Error in order.

@@ -15,9 +15,11 @@ IfError(Blank(), 7)	Decimal	Blank
 IfError(1/0, Blank())	Decimal	Blank
 IfError(1/0, true)	Decimal	Decimal(1)
 IfError(1/0, "2", 7)	Decimal	Decimal(2)
+IfError(1/0, "", 0)	Decimal	Blank
 IfError(1/0, "bad", "default")	Text	"bad"
 IfError(If(1/0, {a: 1}), {a: 2})	{a:Decimal}	{a:Decimal(2)}
 IfError(If(1/0, {a: 1}), {b: "x"})	{a:Decimal,b:Text}	{a:Blank,b:"x"}
+IfError(If(1/0, {a: ""}), {a: 2})	{a:Text}	{a:"2"}
 IfError(If(1/0, Table({a: 1})), Table({a: 2}))	Table{a:Decimal}	Table[{a:Decimal(2)}]
 IfError(1/0, {a: 2})		ERRORS:Error 0-20: Argument type mismatch. The types of all result arguments must agree with or be coercible to the first result argument.
 IfError(1/0, FirstError.Kind)	Decimal	Decimal(13)
