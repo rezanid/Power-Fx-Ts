@@ -23,6 +23,7 @@ import {
   record,
   table,
   text,
+  numericError,
   type BlankValue,
   type ErrorValue,
   type FormulaValue,
@@ -46,9 +47,13 @@ class Evaluator implements EvaluationContext {
     return this.options.numerics;
   }
 
+  checkCancellation(): void {
+    this.options.signal?.throwIfAborted();
+  }
+
   /** Cancellation and budget check; one step per node and per table row visited. */
   private tick(): void {
-    this.options.signal?.throwIfAborted();
+    this.checkCancellation();
     if (this.options.maxSteps !== undefined && ++this.steps > this.options.maxSteps) {
       throw new EvaluationBudgetExceeded();
     }
@@ -107,7 +112,7 @@ class Evaluator implements EvaluationContext {
         if (implementation === undefined) {
           throw new Error(`No implementation registered for function '${node.fn}'.`);
         }
-        return implementation(node.args, this, node.type);
+        return implementation(node.args, this, node.type, node.scopeId);
       }
       case "Variable": {
         const value = this.options.variables?.get(node.name);
@@ -123,7 +128,7 @@ class Evaluator implements EvaluationContext {
         const scope = this.evaluate(node.scope);
         if (scope.kind === "Error" || scope.kind === "Blank") return scope;
         if (scope.kind !== "Record") throw new Error("With scope is not a record.");
-        return this.inScope(node.scopeId, scope, () => this.evaluate(node.body));
+        return this.withScope(node.scopeId, scope, () => this.evaluate(node.body));
       }
       case "Local": {
         const scope = this.scopes.get(node.scopeId);
@@ -184,7 +189,7 @@ class Evaluator implements EvaluationContext {
     }
   }
 
-  private inScope<T>(id: number, value: RecordValue | BlankValue | ErrorValue, run: () => T): T {
+  withScope<T>(id: number, value: RecordValue | BlankValue | ErrorValue, run: () => T): T {
     const previous = this.scopes.get(id);
     this.scopes.set(id, value);
     try {
@@ -207,7 +212,7 @@ class Evaluator implements EvaluationContext {
     const rows: TableRow[] = [];
     for (const row of source.rows) {
       this.tick();
-      const verdict = this.inScope(node.scopeId, row, () => this.evaluate(node.predicate));
+      const verdict = this.withScope(node.scopeId, row, () => this.evaluate(node.predicate));
       if (verdict.kind === "Error") rows.push(verdict);
       else if (verdict.kind === "Boolean" && verdict.value) rows.push(row);
     }
@@ -293,7 +298,7 @@ class Evaluator implements EvaluationContext {
     const add = (row: TableRow): TableRow => {
       this.tick();
       if (row.kind !== "Record") return row;
-      const values = this.inScope(node.scopeId, row, () => {
+      const values = this.withScope(node.scopeId, row, () => {
         const result: { name: string; value: FormulaValue }[] = [];
         for (const addition of node.additions) {
           this.tick();
@@ -371,7 +376,7 @@ class Evaluator implements EvaluationContext {
     let found: TableRow | undefined;
     for (const row of source.rows) {
       this.tick();
-      const verdict = this.inScope(node.scopeId, row, () => this.evaluate(node.predicate));
+      const verdict = this.withScope(node.scopeId, row, () => this.evaluate(node.predicate));
       if (found !== undefined) continue;
       if (verdict.kind === "Error") found = verdict;
       else if (verdict.kind === "Boolean" && verdict.value) found = row;
@@ -379,7 +384,7 @@ class Evaluator implements EvaluationContext {
     if (found === undefined) return blank;
     if (node.projection === undefined) return found;
     const projection = node.projection;
-    return this.inScope(node.scopeId, found, () => this.evaluate(projection));
+    return this.withScope(node.scopeId, found, () => this.evaluate(projection));
   }
 
   /**
@@ -464,8 +469,8 @@ class Evaluator implements EvaluationContext {
     if (node.op === "Negate") return wrapNumeric(kind, numeric.negate(value.value));
     const hundred = numeric.parseLiteral("100");
     return hundred === undefined
-      ? error("Numeric")
-      : fromResult(kind, numeric.div(value.value, hundred));
+      ? numericError("Numeric", numeric.name, "%")
+      : fromResult(kind, numeric.div(value.value, hundred), numeric.name, "%");
   }
 
   private binary(node: Extract<BoundNode, { kind: "Binary" }>): FormulaValue {
@@ -507,8 +512,15 @@ class Evaluator implements EvaluationContext {
 const wrapNumeric = (kind: "Number" | "Decimal", value: NumericValue): FormulaValue =>
   kind === "Decimal" ? decimal(value) : number(value);
 
-function fromResult(kind: "Number" | "Decimal", result: NumericResult): FormulaValue {
-  return result.ok ? wrapNumeric(kind, result.value) : error(result.kind);
+function fromResult(
+  kind: "Number" | "Decimal",
+  result: NumericResult,
+  backend: "float" | "decimal",
+  functionName: string,
+): FormulaValue {
+  return result.ok
+    ? wrapNumeric(kind, result.value)
+    : numericError(result.kind, backend, functionName, result.message);
 }
 
 function numberOperation(
@@ -520,15 +532,15 @@ function numberOperation(
 ): FormulaValue {
   switch (op) {
     case "Add":
-      return fromResult(kind, numeric.add(a, b));
+      return fromResult(kind, numeric.add(a, b), numeric.name, "+");
     case "Sub":
-      return fromResult(kind, numeric.sub(a, b));
+      return fromResult(kind, numeric.sub(a, b), numeric.name, "-");
     case "Mul":
-      return fromResult(kind, numeric.mul(a, b));
+      return fromResult(kind, numeric.mul(a, b), numeric.name, "*");
     case "Div":
-      return fromResult(kind, numeric.div(a, b));
+      return fromResult(kind, numeric.div(a, b), numeric.name, "/");
     case "Power":
-      return fromResult(kind, numeric.pow(a, b));
+      return fromResult(kind, numeric.pow(a, b), numeric.name, "Power");
     case "Lt":
       return boolean(numeric.compare(a, b) < 0);
     case "LtEq":

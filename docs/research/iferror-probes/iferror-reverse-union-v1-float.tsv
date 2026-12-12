@@ -1,0 +1,2 @@
+IfError(1/0, With({e:FirstError}, IfError(1/0, {}, e)), Blank())	{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	{Details:Blank,Kind:Blank,Message:Blank,Observed:Blank,Source:Blank}
+IfError(1/0, With({e:FirstError}, IfError(1, {}, e)), Blank())	{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	{Details:Blank,Kind:Number(13),Message:"Invalid operation: division by zero.",Observed:Blank,Source:Blank}

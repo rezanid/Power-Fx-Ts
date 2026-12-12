@@ -11,9 +11,14 @@ export type FormulaType =
   /** Type of the `Blank()` literal; compatible with every other type. */
   | { readonly kind: "Blank" }
   /** Record with named, typed fields. Field names are case-sensitive; order is declaration order. */
-  | { readonly kind: "Record"; readonly fields: readonly RecordField[] }
+  | {
+      readonly kind: "Record";
+      readonly fields: readonly RecordField[];
+      /** Internal Power Fx sealed system value; not constructible from host schemas. */
+      readonly system?: "Error";
+    }
   /** Table whose rows all have the given record type (ADR 0006). */
-  | { readonly kind: "Table"; readonly row: RecordTypeOf }
+  | { readonly kind: "Table"; readonly row: RecordTypeOf; readonly system?: "Error" }
   /** Result of an expression that failed to bind; suppresses cascading diagnostics. */
   | { readonly kind: "Unknown" };
 
@@ -54,13 +59,16 @@ export function typesEqual(a: FormulaType, b: FormulaType): boolean {
   if (a.kind !== b.kind) return false;
   if (a.kind === "Record" && b.kind === "Record") {
     return (
+      a.system === b.system &&
       a.fields.length === b.fields.length &&
       a.fields.every(
         (f, i) => f.name === b.fields[i]!.name && typesEqual(f.type, b.fields[i]!.type),
       )
     );
   }
-  if (a.kind === "Table" && b.kind === "Table") return typesEqual(a.row, b.row);
+  if (a.kind === "Table" && b.kind === "Table") {
+    return a.system === b.system && typesEqual(a.row, b.row);
+  }
   return true;
 }
 

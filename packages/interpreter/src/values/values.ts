@@ -107,6 +107,19 @@ const MESSAGES: Readonly<Record<ErrorKind, string>> = {
 export const error = (kind: ErrorKind, message: string = MESSAGES[kind]): ErrorValue =>
   deepFreeze({ kind: "Error", errors: [{ kind, message }] });
 
+/** Runtime message shape observed from the pinned interpreter for numeric backend failures. */
+export function numericError(
+  kind: "Div0" | "Numeric",
+  backend: "float" | "decimal",
+  functionName: string,
+  message?: string,
+): ErrorValue {
+  if (kind === "Div0") return error(kind, "Invalid operation: division by zero.");
+  if (message !== undefined) return error(kind, message);
+  if (backend === "decimal") return error(kind, "Overflow");
+  return error(kind, `The function '${functionName}' returned a non-finite number.`);
+}
+
 /** Combine reached eager-argument Errors in argument order, retaining duplicates. */
 export function combineErrors(left: FormulaValue, right: FormulaValue): FormulaValue {
   const errors = [left, right].flatMap((v) => (v.kind === "Error" ? v.errors : []));

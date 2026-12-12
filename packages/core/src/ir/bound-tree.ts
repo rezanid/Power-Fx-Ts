@@ -84,6 +84,8 @@ export type BoundNode =
       readonly kind: "Call";
       readonly fn: string;
       readonly args: readonly BoundNode[];
+      /** Scope used by `IfError` replacement arguments. */
+      readonly scopeId?: number;
     })
   /** Reference to a schema variable; the evaluator reads it from the supplied runtime values. */
   | (BoundBase & { readonly kind: "Variable"; readonly name: string })

@@ -1,0 +1,60 @@
+IfError()		ERRORS:Error 0-9: Invalid number of arguments: received 0, expected 2 or more.
+IfError(1)		ERRORS:Error 0-10: Invalid number of arguments: received 1, expected 2 or more.
+IfError(1, 2)	Number	Number(1)
+IfError(1, 2, 3)	Number	Number(3)
+IfError(1, 2, 3, 4)	Number	Number(3)
+IfError(1, 2, 3, 4, 5)	Number	Number(5)
+IfError(1/0, 7)	Number	Number(7)
+IfError(1, 1/0)	Number	Number(1)
+IfError(1/0, 1/0)	Number	Error(Div0)
+IfError(1/0, 1/0, 9)	Number	Error(Div0)
+IfError(1, 9, 1/0, 8, 7)	Number	Number(8)
+IfError(1, 9, 1/0, 8)	Number	Number(8)
+IfError(1/0, 7, 1/0, 8, 9)	Number	Number(7)
+IfError(Blank(), 7)	Number	Blank
+IfError(1/0, Blank())	Number	Blank
+IfError(1/0, true)	Number	Number(1)
+IfError(1/0, "2", 7)	Number	Number(2)
+IfError(1/0, "", 0)	Number	Blank
+IfError(1/0, "bad", "default")	Text	"bad"
+IfError(If(1/0, {a: 1}), {a: 2})	{a:Number}	{a:Number(2)}
+IfError(If(1/0, {a: 1}), {b: "x"})	{a:Number,b:Text}	{a:Blank,b:"x"}
+IfError(If(1/0, {a: ""}), {a: 2})	{a:Text}	{a:"2"}
+IfError(If(1/0, Table({a: 1})), Table({a: 2}))	Table{a:Number}	Table[{a:Number(2)}]
+IfError(1/0, {a: 2})		ERRORS:Error 0-20: Argument type mismatch. The types of all result arguments must agree with or be coercible to the first result argument.
+IfError(1/0, FirstError.Kind)	Number	Number(13)
+IfError(1/0, FirstError.Message, "no error")	Text	"Invalid operation: division by zero."
+IfError(1/0, FirstError.Source, "no source")	Text	Blank
+IfError(1/0, FirstError.Observed, "not observed")	Text	Blank
+IfError(1/0, FirstError.Details.HttpResponse, "no response")	Text	Blank
+IfError(1/0, FirstError.Details.HttpStatusCode, 0)	Number	Blank
+IfError(1/0 + 2/0, FirstError.Kind)	Number	Number(13)
+IfError(1/0 + 2/0, CountRows(AllErrors))	Number	Number(2)
+IfError(1/0 + 2/0, First(AllErrors).Kind)	Number	Number(13)
+IfError(1/0 + 2/0, FirstError.Message, "unused")	Text	"Invalid operation: division by zero."
+IfError(1/0 + Value("bad"), Last(AllErrors).Kind)	Number	Number(25)
+IfError(Value("bad") + 1/0, FirstError.Kind)	Number	Number(25)
+IfError(Value("bad"), FirstError.Kind, 0)	Number	Number(25)
+IfError(Value("bad"), FirstError.Message, "fallback")	Text	"The value \u0027bad\u0027 cannot be converted to a number."
+IfError(1/0 + Value("bad"), FirstError.Kind)	Number	Number(13)
+IfError(Float("1e300") * Float("1e300"), FirstError.Kind)	Number	Number(24)
+IfError(Float("1e300") * Float("1e300"), FirstError.Message, "fallback")	Text	"The function \u0027*\u0027 returned a non-finite number."
+IfError(Decimal("79228162514264337593543950335") + Decimal(1), FirstError.Kind)	Decimal	Decimal(24)
+IfError(Decimal("79228162514264337593543950335") + Decimal(1), FirstError.Message, "fallback")	Text	"Overflow"
+IfError(1/0, ErrorResult)	Number	Blank
+IfError(1/0, With(FirstError, Kind))	Number	Number(13)
+With({x: 4}, IfError(x/0, x + FirstError.Kind))	Number	Number(17)
+IfError(1/0, FirstError, Blank())	{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	{Details:Blank,Kind:Number(13),Message:"Invalid operation: division by zero.",Observed:Blank,Source:Blank}
+IfError(1/0, FirstError.Details, Blank())	{HttpResponse:Text,HttpStatusCode:Number}	Blank
+IfError(1/0, AllErrors, Blank())	Table{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	Table[{Details:Blank,Kind:Number(13),Message:"Invalid operation: division by zero.",Observed:Blank,Source:Blank}]
+IfError(1/0, ThisRecord, Blank())		ERRORS:Error 13-23: Name isn't valid. 'ThisRecord' isn't recognized.|Error 0-7: The function 'IfError' has some invalid arguments.
+IfError(1/0, First(AllErrors), Blank())	{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	{Details:Blank,Kind:Number(13),Message:"Invalid operation: division by zero.",Observed:Blank,Source:Blank}
+IfError(1/0, First(AllErrors).Message, "default")	Text	"Invalid operation: division by zero."
+IfError(1/0, DropColumns(FirstError, Message).Kind, 0)	Number	Number(13)
+IfError(1/0, ShowColumns(FirstError, Kind).Kind, 0)	Number	Number(13)
+IfError(1/0, AddColumns(FirstError, Foo, 1), Blank())		ERRORS:Error 24-34: Can't add columns to a system record or table of system records. Use ShowColumns to extract the specific columns you need first.|Error 13-23: The function 'AddColumns' has some invalid arguments.
+IfError(1/0, AddColumns(AllErrors, Foo, 1), Blank())		ERRORS:Error 24-33: Can't add columns to a system record or table of system records. Use ShowColumns to extract the specific columns you need first.|Error 13-23: The function 'AddColumns' has some invalid arguments.
+IfError(1/0, RenameColumns(AllErrors, Message, Msg), Blank())		ERRORS:Error 27-36: Can't rename columns of a system record or table of system records. Use ShowColumns to extract the specific columns you need first.|Error 13-26: The function 'RenameColumns' has some invalid arguments.
+IfError(noSuchValue, 1)		ERRORS:Error 8-19: Name isn't valid. 'noSuchValue' isn't recognized.|Error 0-7: The function 'IfError' has some invalid arguments.|Error 0-23: Argument type mismatch. The types of all result arguments must agree with or be coercible to the first result argument.
+IfError(1, noSuchValue)		ERRORS:Error 11-22: Name isn't valid. 'noSuchValue' isn't recognized.|Error 0-7: The function 'IfError' has some invalid arguments.
+IfError(1, 2, {a: 1})		ERRORS:Error 0-21: Argument type mismatch. The types of all result arguments must agree with or be coercible to the first result argument.

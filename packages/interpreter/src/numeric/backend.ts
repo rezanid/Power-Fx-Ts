@@ -10,7 +10,7 @@ export type NumericErrorKind = "Div0" | "Numeric";
 
 export type NumericResult =
   | { readonly ok: true; readonly value: NumericValue }
-  | { readonly ok: false; readonly kind: NumericErrorKind };
+  | { readonly ok: false; readonly kind: NumericErrorKind; readonly message?: string };
 
 /**
  * Arithmetic, parsing and formatting of one variety of Power Fx number (float or decimal). The
@@ -130,10 +130,15 @@ export const floatBackend: NumericBackend = {
   mul: (a, b) => checked(asNumber(a) * asNumber(b)),
   div: (a, b) =>
     asNumber(b) === 0 ? { ok: false, kind: "Div0" } : checked(asNumber(a) / asNumber(b)),
-  pow: (a, b) =>
-    asNumber(a) === 0 && asNumber(b) < 0
-      ? { ok: false, kind: "Div0" }
-      : checked(Math.pow(asNumber(a), asNumber(b))),
+  pow(a, b) {
+    const base = asNumber(a);
+    const exponent = asNumber(b);
+    if (base === 0 && exponent < 0) return { ok: false, kind: "Div0" };
+    const result = Math.pow(base, exponent);
+    if (Number.isNaN(result)) return { ok: false, kind: "Numeric" };
+    if (!Number.isFinite(result)) return { ok: false, kind: "Numeric", message: "Overflow" };
+    return { ok: true, value: wrap(result) };
+  },
   abs: (a) => checked(Math.abs(asNumber(a))),
   floor: (a) => checked(Math.floor(asNumber(a))),
   trunc(a, digits) {

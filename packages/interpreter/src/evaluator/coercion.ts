@@ -11,6 +11,9 @@ import {
   type FormulaValue,
 } from "../values/values.js";
 
+const invalidNumberText = (value: string) =>
+  error("InvalidArgument", `The value '${value}' cannot be converted to a number.`);
+
 /**
  * Implicit coercions between scalar values. Blank coerces to the target's zero value
  * (0, "", false); invalid text yields an `InvalidArgument` error value. `Number` is the float
@@ -39,7 +42,9 @@ export function coerceValue(
           if (to === "Number")
             return number(numerics.float.fromNumber(numerics.decimal.toNumber(value.value))!);
           const converted = numerics.decimal.fromNumber(numerics.float.toNumber(value.value));
-          return converted === undefined ? error("InvalidArgument") : decimal(converted);
+          return converted === undefined
+            ? invalidNumberText(numerics.float.format(value.value))
+            : decimal(converted);
         }
         case "Blank":
           return wrap(target.zero);
@@ -49,7 +54,7 @@ export function coerceValue(
           // Upstream converts "" to Blank (which arithmetic reads as zero); other white space is invalid.
           if (value.value === "") return wrap(target.zero);
           const parsed = parseNumberText(value.value, target, EN_US);
-          return parsed === undefined ? error("InvalidArgument") : wrap(parsed);
+          return parsed === undefined ? invalidNumberText(value.value) : wrap(parsed);
         }
       }
       break;
@@ -82,7 +87,9 @@ export function coerceValue(
           const lowered = value.value.toLowerCase();
           if (lowered === "true") return boolean(true);
           if (lowered === "false") return boolean(false);
-          return value.value === "" ? boolean(false) : error("InvalidArgument");
+          return value.value === ""
+            ? boolean(false)
+            : error("InvalidArgument", "The value could not be interpreted as a boolean.");
         }
       }
   }
@@ -102,7 +109,7 @@ export function convertNumber(
   if (value.kind === "Text") {
     const target = to === "Decimal" ? numerics.decimal : numerics.float;
     const parsed = parseNumberText(value.value, target, culture);
-    if (parsed === undefined) return error("InvalidArgument");
+    if (parsed === undefined) return invalidNumberText(value.value);
     return to === "Decimal" ? decimal(parsed) : number(parsed);
   }
   return coerceValue(value, to, numerics);

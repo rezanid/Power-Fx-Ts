@@ -43,14 +43,21 @@ export function unionTypes(left: FormulaType, right: FormulaType): FormulaType |
   if (right.kind === "Blank") return left;
   if (left.kind === "Record" && right.kind === "Record") return unionRecords(left, right);
   if (left.kind === "Table" && right.kind === "Table") {
+    if (left.system !== right.system) return undefined;
     const row = unionRecords(left.row, right.row);
-    return row === undefined ? undefined : { kind: "Table", row };
+    return row === undefined
+      ? undefined
+      : { kind: "Table", row, ...(left.system === undefined ? {} : { system: left.system }) };
   }
   if (isScalar(left) && isScalar(right)) return left;
   return undefined;
 }
 
 export function unionRecords(a: RecordTypeOf, b: RecordTypeOf): RecordTypeOf | undefined {
+  // PowerFxV1 preserves a sealed Error record when the other side is the empty ordinary record.
+  if (a.fields.length === 0 && a.system === undefined && b.system === "Error") return b;
+  if (a.system === "Error" && b.fields.length === 0 && b.system === undefined) return a;
+  if (a.system !== b.system) return undefined;
   const byName = new Map(a.fields.map((f) => [f.name, f]));
   for (const f of b.fields) {
     const existing = byName.get(f.name);
@@ -65,7 +72,7 @@ export function unionRecords(a: RecordTypeOf, b: RecordTypeOf): RecordTypeOf | u
   const fields = [...byName.values()].sort((x, y) =>
     x.name < y.name ? -1 : x.name > y.name ? 1 : 0,
   );
-  return { kind: "Record", fields };
+  return { kind: "Record", fields, ...(a.system === undefined ? {} : { system: a.system }) };
 }
 
 /**

@@ -1,0 +1,7 @@
+IfError(1/0, AddColumns(Table(FirstError), Extra, 1), Blank())		ERRORS:Error 24-41: Can't add columns to a system record or table of system records. Use ShowColumns to extract the specific columns you need first.|Error 13-23: The function 'AddColumns' has some invalid arguments.
+IfError(1/0, With(FirstError, AddColumns(ThisRecord, Extra, 1)), Blank())		ERRORS:Error 41-51: Can't add columns to a system record or table of system records. Use ShowColumns to extract the specific columns you need first.|Error 30-40: The function 'AddColumns' has some invalid arguments.
+IfError(Float("1e200") ^ 2, FirstError.Message, "unused")	Text	"Overflow"
+IfError(1/0, FirstError, {})	{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	{Details:Blank,Kind:Number(13),Message:"Invalid operation: division by zero.",Observed:Blank,Source:Blank}
+IfError(1, FirstError, {})	{Details:{HttpResponse:Text,HttpStatusCode:Number},Kind:Number,Message:Text,Observed:Text,Source:Text}	{Details:Blank,Kind:Blank,Message:Blank,Observed:Blank,Source:Blank}
+IfError((-1) ^ 0.5, FirstError.Message, "unused")	Text	"The function \u0027Power\u0027 returned a non-finite number."
+IfError(0 ^ -1, FirstError.Message, "unused")	Text	"Invalid operation: division by zero."

@@ -1,6 +1,6 @@
 import type { BoundNode, FormulaType } from "@powerfx-ts/core";
 import type { Numerics } from "../numeric/backend.js";
-import type { FormulaValue } from "../values/values.js";
+import type { BlankValue, ErrorValue, FormulaValue, RecordValue } from "../values/values.js";
 
 /** Structural subset of `AbortSignal`, so the interpreter needs neither DOM nor Node typings. */
 export interface CancellationSignal {
@@ -44,11 +44,14 @@ export class RuntimeUnsupportedError extends Error {
 /** Services a function implementation may use. Arguments are passed unevaluated. */
 export interface EvaluationContext {
   readonly numerics: Numerics;
+  checkCancellation(): void;
   evaluate(node: BoundNode): FormulaValue;
+  withScope<T>(id: number, value: RecordValue | BlankValue | ErrorValue, run: () => T): T;
 }
 
 export type FunctionImplementation = (
   args: readonly BoundNode[],
   context: EvaluationContext,
   returnType: FormulaType,
+  scopeId?: number,
 ) => FormulaValue;

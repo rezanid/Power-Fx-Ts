@@ -10,5 +10,11 @@ localization and unrelated refactoring remain excluded.
 See [ADR 0023](../adr/0023-scalar-rounding.md), the
 [milestone spec](0023-scalar-rounding-milestone-spec.md) and
 [`scalar-rounding-probes`](../research/scalar-rounding-probes/README.md).
-No subsequent milestone is selected. The other bounded candidates in
-`docs/research/powerfx-coverage-inventory.md` remain proposals, not authorization to begin work.
+
+The owner approved `IfError` from baseline `26a5dbcbbac40d287b18a366e2abfa9d794b9327`, the
+confirmed merge of PR #28. Its `build` check and main CI succeeded; review approval is not inferred.
+The milestone is implemented and pending independent review. See [ADR 0024](../adr/0024-iferror.md),
+the [milestone spec](0024-iferror-milestone-spec.md), and
+[`iferror-probes`](../research/iferror-probes/README.md). Do not begin another milestone before
+review and owner acceptance. Other candidates in `docs/research/powerfx-coverage-inventory.md`
+remain proposals.

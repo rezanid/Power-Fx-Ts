@@ -1,11 +1,12 @@
 # Power Fx TypeScript coverage and remaining-work inventory
 
-**Baseline for scalar Round / RoundDown / RoundUp:** `c32a6ebe56369867f89eb7613fb72b542289af92` (main after merged
-Abs/Int/Trunc, PR #27). Counts below describe the candidate source state after the
-approved scalar rounding slice. **Upstream:** Microsoft Power Fx
+**IfError implementation baseline:** `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (confirmed merge of
+PR #28, scalar rounding). Its build check and main CI succeeded; review approval is not inferred.
+Counts below describe the candidate source state after the owner-approved IfError slice.
+**Upstream:** Microsoft Power Fx
 `df4ceba5e08220db670c25afead342ce699c50b5`, `Features.PowerFxV1`. Profiles are `v1-float`
 (`NumberIsFloat`) and `v1-decimal` (Power Fx 1.0 numeric default), en-US, UTC.
-Both candidate reports were generated on **2026-11-06 (UTC)**.
+Both candidate reports were generated on **2026-11-15 (UTC)**.
 
 This is a source- and corpus-based inventory, not a feature-completeness audit or a promise of
 upstream parity. Function labels describe the current TypeScript slice and are not percentages of
@@ -16,8 +17,8 @@ Power Fx implemented.
 | Area                 | Current status                                                                                                                                                                                                                                                    |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Expression runtime   | A real, tested TypeScript lexer/parser/binder/IR/evaluator supports a useful but narrow V1 slice. It is not a general Power Fx implementation.                                                                                                                    |
-| Function names       | 145 distinct names registered by upstream Core plus feature-gated Core; 14 implemented in the supported slice, 17 partial, 113 missing, 1 deliberately excluded (`Patch`, a host mutation operation). Registration-object and overload counts are separate below. |
-| Compatibility corpus | `v1-float`: 2,869 pass, 1 fail, 46 skip, 12,043 unsupported. `v1-decimal`: 3,468 pass, 1 fail, 56 skip, 12,648 unsupported.                                                                                                                                       |
+| Function names       | 145 distinct names registered by upstream Core plus feature-gated Core; 14 implemented in the supported slice, 18 partial, 112 missing, 1 deliberately excluded (`Patch`, a host mutation operation). Registration-object and overload counts are separate below. |
+| Compatibility corpus | `v1-float`: 2,950 pass, 1 fail, 46 skip, 11,962 unsupported. `v1-decimal`: 3,563 pass, 1 fail, 56 skip, 12,553 unsupported.                                                                                                                                       |
 | Authoring            | Editor-neutral language-service, serialization and test-runner packages are scaffolds only. There is no completion, signature help, hover, semantic information, formatting, or test-session implementation.                                                      |
 | Integrations         | No Monaco/React editor, PCF control, LSP adapter, connector runtime, transport or gateway is implemented. These remain roadmap work.                                                                                                                              |
 
@@ -77,13 +78,13 @@ or overall language completeness. Do not report a single completion percentage.
 
 ### Unique registered Core function names
 
-| Status                         |   Count | Names                                                                                                                                                                               |
-| ------------------------------ | ------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Implemented in supported slice |      14 | `Blank`, `Coalesce`, `CountRows`, `Filter`, `First`, `FirstN`, `If`, `IsBlank`, `IsBlankOrError`, `IsEmpty`, `Last`, `LastN`, `Table`, `With`                                       |
-| Partial                        |      17 | `Abs`, `AddColumns`, `Decimal`, `DropColumns`, `Float`, `Int`, `Len`, `LookUp`, `Lower`, `RenameColumns`, `Round`, `RoundDown`, `RoundUp`, `ShowColumns`, `Trunc`, `Upper`, `Value` |
-| Missing                        |     113 | Listed in the function inventory below.                                                                                                                                             |
-| Deliberately excluded          |       1 | `Patch` — registered by Core, but mutating data-source behavior belongs to an explicitly granted host capability, not the language-only engine.                                     |
-| **Total**                      | **145** | **Unique names**, not overload signatures.                                                                                                                                          |
+| Status                         |   Count | Names                                                                                                                                                                                          |
+| ------------------------------ | ------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Implemented in supported slice |      14 | `Blank`, `Coalesce`, `CountRows`, `Filter`, `First`, `FirstN`, `If`, `IsBlank`, `IsBlankOrError`, `IsEmpty`, `Last`, `LastN`, `Table`, `With`                                                  |
+| Partial                        |      18 | `Abs`, `AddColumns`, `Decimal`, `DropColumns`, `Float`, `IfError`, `Int`, `Len`, `LookUp`, `Lower`, `RenameColumns`, `Round`, `RoundDown`, `RoundUp`, `ShowColumns`, `Trunc`, `Upper`, `Value` |
+| Missing                        |     112 | Listed in the function inventory below.                                                                                                                                                        |
+| Deliberately excluded          |       1 | `Patch` — registered by Core, but mutating data-source behavior belongs to an explicitly granted host capability, not the language-only engine.                                                |
+| **Total**                      | **145** | **Unique names**, not overload signatures.                                                                                                                                                     |
 
 `LookUp` is partial because its supported table/row-scope path exists, but some upstream error-row
 and projection edge behavior is known to differ. `AddColumns`, `DropColumns`, `ShowColumns`, and `RenameColumns`
@@ -105,6 +106,11 @@ table selection's unchecked upstream cast. See [ADR 0022](../adr/0022-scalar-mat
 and scaling behavior, exact Decimal intermediate rounding/underflow and Numeric overflow. RoundDown
 uses the unchanged Trunc backend operation. Table overloads remain unsupported, making these names
 partial by the same rule. See [ADR 0023](../adr/0023-scalar-rounding.md).
+`IfError` implements lazy scalar and supported Record/Table fallback paths, result typing/coercion,
+and scoped `FirstError`/`AllErrors` over existing Error values. Host-created Errors, other locales,
+and `AddColumns`/`RenameColumns` on sealed error values remain unsupported. See
+[ADR 0024](../adr/0024-iferror.md) and
+[`iferror-before-after.md`](iferror-before-after.md).
 `Decimal`, `Float`, and `Value` parse
 and convert supported numeric/text inputs; locales are limited to en-US and fr-FR and formatting
 parity is incomplete. `FirstN`, `Last`, and `LastN` implement static-table selection, including
@@ -123,7 +129,7 @@ they do not assert full upstream parity (e.g. values of unsupported types cannot
 `ColorValue`, `Column`, `ColumnNames`, `Concat`, `Concatenate`, `Cos`, `Cot`, `Count`, `CountA`,
 `CountIf`, `Date`, `DateAdd`, `DateDiff`, `DateTime`, `DateTimeValue`, `DateValue`, `Day`,
 `Dec2Hex`, `Degrees`, `EDate`, `EncodeHTML`, `EncodeUrl`, `EndsWith`, `EOMonth`,
-`Error`, `Exp`, `Find`, `ForAll`, `GUID`, `Hex2Dec`, `Hour`, `IfError`, `Index`,
+`Error`, `Exp`, `Find`, `ForAll`, `GUID`, `Hex2Dec`, `Hour`, `Index`,
 `IsClock24`, `IsError`, `IsNumeric`, `ISOWeekNum`, `IsToday`, `IsType`, `IsUTCToday`, `Language`,
 `Left`, `Ln`, `Log`, `Max`, `Mid`, `Min`, `Minute`, `Mod`,
 `Month`, `MonthsLong`, `MonthsShort`, `Not`, `Now`, `Or`, `ParseJSON`, `Pi`, `PlainText`, `Power`,
@@ -268,17 +274,18 @@ remaining work; each spans multiple functions, dependencies and independent revi
 | Authoring services     | Build editor-neutral diagnostics and language services before Monaco, React, LSP or host integrations.                  |
 
 These are possible **next implementation slices** within those workstreams. They are intentionally
-narrower than a feature family; all remaining proposals are unaccepted and unstarted. `DropColumns`,
+narrower than a feature family; all remaining proposals are unaccepted and unstarted. `IfError` is
+approved and implemented in the current candidate; see its ADR and before/after evidence.
+`DropColumns`,
 `ShowColumns`, `RenameColumns`, `AddColumns`, `FirstN`, `Last`, and `LastN` are merged.
 Scalar `Abs`, `Int`, and `Trunc` are merged in PR #27; scalar `Round`, `RoundDown`, and `RoundUp`
 are implemented in the current candidate slice. Effort is relative
 engineering scope (S/M/L), not a calendar estimate. Compatibility gains are qualitative and not
 additive because corpus files overlap and include setup dependencies.
 
-| Candidate slice                     | Inclusions                                                                                                                                                                                                                  | Explicit exclusions                                                                                         | Dependencies                                                                                                                                                                 | Likely evidence / relative effort                                                                                                            |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `IfError` fallback semantics        | Bind and evaluate `IfError` over the existing Error value model; verify lazy fallback evaluation, return-type/coercion behavior, diagnostics and Error propagation against pinned probes and corpus cases in both profiles. | `Error()` construction, `IsError`, new error kinds, host error tables, and general exception recovery.      | Existing Error values and lazy argument evaluation must cover the upstream behavior; any gap there must be isolated as a prerequisite rather than broadened into this slice. | Focused `IfError` corpus cases and regression tests; **M**.                                                                                  |
-| Date value and `Date()` constructor | Add a Date formula type/value and `Date(year, month, day)` with reference-compatible normalization/range behavior, formatting-independent serialization and comparison tests.                                               | `DateValue`, Time/DateTime, parsing, date arithmetic, time zones, `Text` formatting and calendar functions. | A recorded calendar representation and worker-safe serialization decision; no locale or time-zone behavior should be implied by this date-only slice.                        | `Date.txt` constructor cases in both profiles and direct reference probes; **L** because it crosses type, value, binding and runtime layers. |
+| Candidate slice                     | Inclusions                                                                                                                                                                    | Explicit exclusions                                                                                         | Dependencies                                                                                                                                          | Likely evidence / relative effort                                                                                                            |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date value and `Date()` constructor | Add a Date formula type/value and `Date(year, month, day)` with reference-compatible normalization/range behavior, formatting-independent serialization and comparison tests. | `DateValue`, Time/DateTime, parsing, date arithmetic, time zones, `Text` formatting and calendar functions. | A recorded calendar representation and worker-safe serialization decision; no locale or time-zone behavior should be implied by this date-only slice. | `Date.txt` constructor cases in both profiles and direct reference probes; **L** because it crosses type, value, binding and runtime layers. |
 
 After these candidates, keep Monaco/React and the PCF hosting experiment as distinct integration
 work. LSP remains a parallel adapter if consumers need it. OpenAPI connectors depend on mature

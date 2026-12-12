@@ -5,7 +5,10 @@ import {
   NumberType,
   tableType,
   TextType,
+  UnknownType,
   type FormulaType,
+  type RecordField,
+  type RecordTypeOf,
 } from "../types/formula-type.js";
 import type { CoercionTarget } from "../ir/bound-tree.js";
 import { unionTypes } from "../types/union.js";
@@ -96,6 +99,84 @@ const IF: FunctionSignature = {
 function isResultArgument(index: number, count: number): boolean {
   return index % 2 === 1 || (count % 2 === 1 && index === count - 1);
 }
+
+const errorDetailsType: RecordTypeOf = {
+  kind: "Record",
+  fields: [
+    { name: "HttpResponse", type: TextType },
+    { name: "HttpStatusCode", type: NumberType },
+  ],
+};
+
+/** Reified Error schema from the pinned Power Fx `ErrorType.ReifiedError()`. */
+export const IF_ERROR_RECORD_TYPE: RecordTypeOf = {
+  kind: "Record",
+  system: "Error",
+  fields: [
+    { name: "Details", type: errorDetailsType },
+    { name: "Kind", type: NumberType },
+    { name: "Message", type: TextType },
+    { name: "Observed", type: TextType },
+    { name: "Source", type: TextType },
+  ],
+};
+
+/** Reified AllErrors table; its table and row types are sealed system values upstream. */
+export const IF_ERROR_TABLE_TYPE: Extract<FormulaType, { kind: "Table" }> = {
+  kind: "Table",
+  system: "Error",
+  row: IF_ERROR_RECORD_TYPE,
+};
+
+/** Local fields available inside replacement expressions, not the optional final default. */
+export const IF_ERROR_SCOPE_FIELDS: readonly RecordField[] = [
+  { name: "FirstError", type: IF_ERROR_RECORD_TYPE },
+  { name: "AllErrors", type: IF_ERROR_TABLE_TYPE },
+  { name: "ErrorResult", type: BlankType },
+];
+
+export interface IfErrorFold {
+  readonly type: FormulaType | undefined;
+  /** Possible return positions: the last value (or default), then each replacement. */
+  readonly resultIndices: readonly number[];
+}
+
+/**
+ * PowerFxV1 `IfError` return typing. The last value/default anchors a left-biased union, followed
+ * by each replacement result; preceding value expressions are tested for Error but never returned.
+ */
+export function foldIfError(argTypes: readonly FormulaType[]): IfErrorFold {
+  if (argTypes.length < 2) return { type: undefined, resultIndices: [] };
+  const lastValueIndex = argTypes.length % 2 === 0 ? argTypes.length - 2 : argTypes.length - 1;
+  const resultIndices = [lastValueIndex];
+  for (let index = 1; index < argTypes.length; index += 2) resultIndices.push(index);
+
+  let type = argTypes[lastValueIndex]!;
+  for (const index of resultIndices.slice(1)) {
+    const union = unionTypes(type, argTypes[index]!);
+    if (union === undefined) return { type: undefined, resultIndices };
+    type = union;
+  }
+  return { type, resultIndices };
+}
+
+const IF_ERROR: FunctionSignature = {
+  name: "IfError",
+  minArgs: 2,
+  maxArgs: Infinity,
+  lazy: true,
+  check(argTypes) {
+    const fold = foldIfError(argTypes);
+    const results = new Set(fold.resultIndices);
+    return {
+      returnType: fold.type ?? UnknownType,
+      coercions: argTypes.map((type, index) =>
+        fold.type !== undefined && results.has(index) ? coercionTo(type, fold.type) : undefined,
+      ),
+      preserveBlank: argTypes.map((_, index) => results.has(index)),
+    };
+  },
+};
 
 /** One argument rejected by the `Coalesce` type fold (indexes refer to the call's arguments). */
 export type CoalesceIssue =
@@ -275,6 +356,7 @@ const SCALAR_MATH = (
 
 export const BUILTIN_SIGNATURES: readonly FunctionSignature[] = [
   IF,
+  IF_ERROR,
   COALESCE,
   BLANK,
   IS_BLANK,

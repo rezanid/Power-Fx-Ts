@@ -55,6 +55,20 @@ contain pre-implementation Round/RoundDown/RoundUp probes from pinned Core `Texl
 Arm64 and record Decimal intermediate rounding/underflow and overflow, Float epsilon/scaling order,
 signed zero, precision clamping/coercion, diagnostics and paired RoundDown/Trunc observations.
 No upstream implementation code or test data is copied.
+`docs/research/iferror-probes/` contains 60 original pre-implementation formulas and outputs from
+the pinned `IfError` binder/interpreter and `IfError.txt` / `IfError_V1Compat.txt` behavior. The
+float and decimal captures use `PowerFxV1`, en-US, UTC, and .NET 10.0.14/macOS arm64; they record
+return types, values, diagnostics, evaluation behavior, error-scope fields and the sealed-record
+boundary. Three additional message probes and outputs were captured during implementation to
+verify Boolean conversion, implicit numeric conversion and Decimal rounding overflow. No upstream
+implementation code or test cases are copied.
+`docs/research/iferror-before-after.cases.tsv` is a generated comparison of this project's verdicts
+on the pinned corpus before and after the IfError implementation; it contains no upstream test text.
+`docs/research/iferror-probes/iferror-review-inputs.txt` and
+`iferror-review-v1-{float,decimal}.tsv` record independent-review probes captured from the pinned
+reference before the corresponding implementation fixes.
+`iferror-reverse-union-inputs.txt` and `iferror-reverse-union-v1-{float,decimal}.tsv` record the
+two reverse-order empty-record IfError probes captured from the pinned reference before the fix.
 
 | Our path                                                                                           | Upstream path                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Upstream commit                            | Reuse kind (algorithm / test / data) | Notes                                                                                                                                                                                             |
 | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

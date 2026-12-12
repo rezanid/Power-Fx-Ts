@@ -5,7 +5,13 @@ import {
   type DiagnosticCode,
 } from "../diagnostics/diagnostic.js";
 import { KNOWN_UPSTREAM_ENUMS, KNOWN_UPSTREAM_FUNCTIONS } from "../functions/known-names.js";
-import { BUILTIN_FUNCTIONS, foldCoalesce, type FunctionRegistry } from "../functions/signature.js";
+import {
+  BUILTIN_FUNCTIONS,
+  foldCoalesce,
+  foldIfError,
+  IF_ERROR_SCOPE_FIELDS,
+  type FunctionRegistry,
+} from "../functions/signature.js";
 import { conformPlan, unionRecords, unionTypes } from "../types/union.js";
 import type {
   BoundBinaryOperator,
@@ -201,8 +207,15 @@ export function bind(parsed: ParseResult, options: BindOptions = {}): BindResult
 interface Scope {
   readonly id: number;
   readonly fields: readonly RecordField[] | undefined;
-  readonly identifier: string;
+  readonly identifier: string | undefined;
   readonly requireIdentifier: boolean;
+  readonly system: "Error" | undefined;
+}
+
+function isSystemErrorType(type: FormulaType): boolean {
+  return type.kind === "Record"
+    ? type.system === "Error"
+    : type.kind === "Table" && (type.system === "Error" || type.row.system === "Error");
 }
 
 class Binder {
@@ -392,7 +405,11 @@ class Binder {
           kind: "ScopeRecord",
           scopeId: scope.id,
           span,
-          type: { kind: "Record", fields: scope.fields },
+          type: {
+            kind: "Record",
+            fields: scope.fields,
+            ...(scope.system === undefined ? {} : { system: scope.system }),
+          },
         };
       }
     }
@@ -475,7 +492,14 @@ class Binder {
       this.report(DiagnosticCodes.BadTypeExpected, scopeArg.span, ["Record", typeName(scope.type)]);
     }
     const id = this.nextScopeId++;
-    const body = this.withScope(id, fields, alias, () => this.bindExpression(bodyArg));
+    const body = this.withScope(
+      id,
+      fields,
+      alias,
+      () => this.bindExpression(bodyArg),
+      true,
+      scope.type.kind === "Record" ? scope.type.system : undefined,
+    );
     if (fields === undefined || body.type.kind === "Unknown") return this.invalid(node.span);
     return { kind: "With", scopeId: id, scope, body, span: node.span, type: body.type };
   }
@@ -485,12 +509,15 @@ class Binder {
     fields: readonly RecordField[] | undefined,
     alias: string | undefined,
     bind: () => T,
+    includeThisRecord = true,
+    system: "Error" | undefined = undefined,
   ): T {
     this.scopes.push({
       id,
       fields,
-      identifier: alias ?? "ThisRecord",
+      identifier: includeThisRecord ? (alias ?? "ThisRecord") : alias,
       requireIdentifier: alias !== undefined,
+      system,
     });
     try {
       return bind();
@@ -514,6 +541,7 @@ class Binder {
     }
     const { source, alias } = this.bindScopeSource(sourceArg);
     let fields: readonly RecordField[] | undefined;
+    const system = source.type.kind === "Table" ? source.type.row.system : undefined;
     if (source.type.kind === "Table") fields = source.type.row.fields;
     else if (source.type.kind !== "Unknown") {
       if (source.type.kind === "Blank") {
@@ -526,16 +554,30 @@ class Binder {
     const id = this.nextScopeId++;
     if (node.args.length > 2) {
       // V1 rules reject the multi-predicate form; extra arguments are still bound in the row scope.
-      this.withScope(id, fields, alias, () => {
-        for (const extra of node.args.slice(1)) this.bindExpression(extra);
-      });
+      this.withScope(
+        id,
+        fields,
+        alias,
+        () => {
+          for (const extra of node.args.slice(1)) this.bindExpression(extra);
+        },
+        true,
+        system,
+      );
       if (fields !== undefined) {
         this.report(DiagnosticCodes.FilterOnlyTwoArgs, this.textSpan(node.args[2]!));
         this.report(DiagnosticCodes.InvalidFunctionArguments, node.callee.span, ["Filter"]);
       }
       return this.invalid(node.span);
     }
-    let predicate = this.withScope(id, fields, alias, () => this.bindExpression(predicateArg));
+    let predicate = this.withScope(
+      id,
+      fields,
+      alias,
+      () => this.bindExpression(predicateArg),
+      true,
+      system,
+    );
     if (fields === undefined || predicate.type.kind === "Unknown") return this.invalid(node.span);
     if (predicate.type.kind === "Record" || predicate.type.kind === "Table") {
       this.report(DiagnosticCodes.BooleanExpected, predicateArg.span);
@@ -602,8 +644,20 @@ class Binder {
 
     const type: FormulaType =
       source.type.kind === "Record"
-        ? { kind: "Record", fields: remainingFields }
-        : { kind: "Table", row: { kind: "Record", fields: remainingFields } };
+        ? {
+            kind: "Record",
+            fields: remainingFields,
+            ...(source.type.system === undefined ? {} : { system: source.type.system }),
+          }
+        : {
+            kind: "Table",
+            row: {
+              kind: "Record",
+              fields: remainingFields,
+              ...(source.type.row.system === undefined ? {} : { system: source.type.row.system }),
+            },
+            ...(source.type.system === undefined ? {} : { system: source.type.system }),
+          };
     return { kind: "DropColumns", source, columns, span: node.span, type };
   }
 
@@ -695,6 +749,9 @@ class Binder {
     if (source.type.kind === "Unknown") {
       this.report(DiagnosticCodes.InvalidFunctionArguments, node.callee.span, ["RenameColumns"]);
       return this.invalid(node.span);
+    }
+    if (isSystemErrorType(source.type)) {
+      return this.notSupported("RenameColumns on sealed Error values", node.span, "function");
     }
     if (source.type.kind !== "Record" && source.type.kind !== "Table") {
       this.report(DiagnosticCodes.BadType, sourceArg.span);
@@ -795,6 +852,9 @@ class Binder {
     if (source.type.kind === "Unknown") {
       this.report(DiagnosticCodes.InvalidFunctionArguments, node.callee.span, ["AddColumns"]);
       return this.invalid(node.span);
+    }
+    if (isSystemErrorType(source.type)) {
+      return this.notSupported("AddColumns on sealed Error values", node.span, "function");
     }
     if (source.type.kind !== "Record" && source.type.kind !== "Table") {
       this.report(DiagnosticCodes.BadType, sourceArg.span);
@@ -1047,7 +1107,8 @@ class Binder {
       this.reportBadLookUpSource(node, sourceArg, source.type.kind === "Blank");
     }
     const id = this.nextScopeId++;
-    const inScope = <T>(bind: () => T): T => this.withScope(id, fields, alias, bind);
+    const inScope = <T>(bind: () => T): T =>
+      this.withScope(id, fields, alias, bind, true, rowType?.system);
     let predicate = inScope(() => this.bindExpression(predicateArg));
     const projection =
       projectionArg === undefined ? undefined : inScope(() => this.bindExpression(projectionArg));
@@ -1231,7 +1292,12 @@ class Binder {
           ? value
           : this.conformTo(value, shape === "row" ? target : { kind: "Table", row: target }, true),
     }));
-    return { kind: "Table", items, span: node.span, type: { kind: "Table", row: target } };
+    return {
+      kind: "Table",
+      items,
+      span: node.span,
+      type: { kind: "Table", row: target },
+    };
   }
 
   /**
@@ -1500,8 +1566,71 @@ class Binder {
     return { union };
   }
 
+  private bindIfError(node: CallNode): BoundNode {
+    const signature = this.functions.get("IfError");
+    if (signature === undefined)
+      return this.notSupported("Function IfError", node.callee.span, "function");
+
+    const scopeId = this.nextScopeId++;
+    const args = node.args.map((argument, index) =>
+      index > 0 && index % 2 === 1
+        ? this.withScope(
+            scopeId,
+            IF_ERROR_SCOPE_FIELDS,
+            undefined,
+            () => this.bindExpression(argument),
+            false,
+          )
+        : this.bindExpression(argument),
+    );
+    if (args.length < signature.minArgs || args.length > signature.maxArgs) {
+      this.report(DiagnosticCodes.BadArityMinimum, node.span, [
+        String(args.length),
+        String(signature.minArgs),
+      ]);
+      return this.invalid(node.span);
+    }
+
+    const fold = foldIfError(args.map((argument) => argument.type));
+    const lastResultIndex = fold.resultIndices[0]!;
+    if (args.some((argument) => argument.type.kind === "Unknown")) {
+      this.report(DiagnosticCodes.InvalidFunctionArguments, node.callee.span, ["IfError"]);
+      if (args[lastResultIndex]!.type.kind === "Unknown") {
+        this.report(DiagnosticCodes.ResultTypeMismatch, node.span);
+      }
+      return this.invalid(node.span);
+    }
+
+    if (fold.type === undefined) {
+      this.report(DiagnosticCodes.ResultTypeMismatch, node.span);
+      return this.invalid(node.span);
+    }
+    const check = signature.check(
+      args.map((argument) => argument.type),
+      this.numberMode,
+    );
+    const resultType = fold.type;
+    const resultSet = new Set(fold.resultIndices);
+    const boundArgs = args.map((argument, index) => {
+      if (!resultSet.has(index)) return argument;
+      if (resultType.kind === "Record" || resultType.kind === "Table") {
+        return this.conformTo(argument, resultType, true);
+      }
+      return this.coerce(argument, check.coercions[index], true, true);
+    });
+    return {
+      kind: "Call",
+      fn: "IfError",
+      args: boundArgs,
+      scopeId,
+      span: node.span,
+      type: check.returnType,
+    };
+  }
+
   private bindCall(node: CallNode): BoundNode {
     const name = node.callee.name;
+    if (name === "IfError") return this.bindIfError(node);
     if (!this.functions.get(name)) {
       if (name === "With") return this.bindWith(node);
       if (name === "Filter") return this.bindFilter(node);
