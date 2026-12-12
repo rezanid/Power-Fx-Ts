@@ -54,12 +54,23 @@ export interface SignatureHelp {
 interface Frame {
   readonly kind: "ParenOpen" | "BraceOpen" | "BracketOpen";
   readonly start: number;
+  readonly parsed: boolean;
+  readonly unclosedEnd: number | undefined;
   readonly signature?: FunctionSignature;
   arguments: number;
 }
 
-function callLocations(root: ExpressionNode): { calls: Set<number>; errors: Span[] } {
+function callLocations(root: ExpressionNode): {
+  calls: Set<number>;
+  starts: Set<number>;
+  closes: Map<number, number>;
+  unclosedEnds: Map<number, number>;
+  errors: Span[];
+} {
   const calls = new Set<number>();
+  const starts = new Set<number>();
+  const closes = new Map<number, number>();
+  const unclosedEnds = new Map<number, number>();
   const errors: Span[] = [];
   const pending = [root];
   while (pending.length > 0) {
@@ -67,7 +78,10 @@ function callLocations(root: ExpressionNode): { calls: Set<number>; errors: Span
     switch (node.kind) {
       case "Call":
         calls.add(node.callee.span.start);
-        pending.push(...node.args);
+        starts.add(node.span.start);
+        if (node.closed) closes.set(node.span.end, node.span.start);
+        else unclosedEnds.set(node.span.start, node.span.end);
+        node.args.forEach((arg) => pending.push(arg));
         break;
       case "Binary":
         pending.push(node.left, node.right);
@@ -80,12 +94,23 @@ function callLocations(root: ExpressionNode): { calls: Set<number>; errors: Span
         pending.push(node.left);
         break;
       case "Group":
+        starts.add(node.span.start);
+        if (node.closed) closes.set(node.span.end, node.span.start);
+        else unclosedEnds.set(node.span.start, node.span.end);
         pending.push(node.expression);
         break;
       case "Record":
+        starts.add(node.span.start);
+        if (node.closed) closes.set(node.span.end, node.span.start);
+        else unclosedEnds.set(node.span.start, node.span.end);
         node.fields.forEach((field) => pending.push(field.value));
         break;
       case "Table":
+        starts.add(node.span.start);
+        if (node.closed) closes.set(node.span.end, node.span.start);
+        else unclosedEnds.set(node.span.start, node.span.end);
+        node.items.forEach((item) => pending.push(item));
+        break;
       case "Chain":
         node.items.forEach((item) => pending.push(item));
         break;
@@ -95,7 +120,7 @@ function callLocations(root: ExpressionNode): { calls: Set<number>; errors: Span
         break;
     }
   }
-  return { calls, errors };
+  return { calls, starts, closes, unclosedEnds, errors };
 }
 
 function checkCancelled(request: ServiceRequest): void {
@@ -153,11 +178,22 @@ export class PowerFxLanguageService {
     for (const token of parsed.tokens) {
       if (token.span.end > offset || token.kind === "Eof") break;
       if (isTrivia(token.kind)) continue;
+      // The parser may leave a construct without consuming a missing closing delimiter.
+      while (
+        frames.at(-1)?.unclosedEnd !== undefined &&
+        frames.at(-1)!.unclosedEnd! <= token.span.start
+      ) {
+        frames.pop();
+      }
       if (
         token.kind === "ParenOpen" ||
         token.kind === "BraceOpen" ||
         token.kind === "BracketOpen"
       ) {
+        const parsedCall =
+          token.kind === "ParenOpen" &&
+          previous?.kind === "Ident" &&
+          locations.calls.has(previous.span.start);
         const signature =
           token.kind === "ParenOpen" &&
           previous?.kind === "Ident" &&
@@ -167,9 +203,15 @@ export class PowerFxLanguageService {
             ))
             ? BUILTIN_FUNCTIONS.get(previous.value ?? previous.text)
             : undefined;
+        const start =
+          (parsedCall || signature !== undefined) && previous !== undefined
+            ? previous.span.start
+            : token.span.start;
         frames.push({
           kind: token.kind,
-          start: signature === undefined ? token.span.start : previous!.span.start,
+          start,
+          parsed: locations.starts.has(start),
+          unclosedEnd: locations.unclosedEnds.get(start),
           ...(signature === undefined ? {} : { signature }),
           arguments: 0,
         });
@@ -177,7 +219,18 @@ export class PowerFxLanguageService {
         const frame = frames.at(-1);
         if (frame !== undefined && frame.kind === "ParenOpen") frame.arguments++;
       } else if (closeToOpen[token.kind] !== undefined) {
-        if (frames.at(-1)?.kind === closeToOpen[token.kind]) frames.pop();
+        const recoveredStart = locations.closes.get(token.span.end);
+        if (recoveredStart !== undefined) {
+          for (let index = frames.length - 1; index >= 0; index--) {
+            if (frames[index]!.start === recoveredStart) {
+              frames.length = index;
+              break;
+            }
+          }
+        } else {
+          const frame = frames.at(-1);
+          if (frame?.parsed === false && frame.kind === closeToOpen[token.kind]) frames.pop();
+        }
       }
       previous = token;
     }

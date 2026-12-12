@@ -12,7 +12,9 @@ diagnostics and unsupported constructs separately. It consumes only schema and s
 
 Signature help parses the snapshot with the same numeric and parse settings. It uses syntax call
 nodes and recovery spans for discovery, and the parser's lexer tokens to track nested delimiters
-and top-level commas, including incomplete calls. It returns the innermost active call for which
+and top-level commas, including incomplete calls. Parser node spans and closure flags determine
+when a recovered construct ends, including missing inner delimiters; lexer-only recovery remains
+available for tokens the parser could not interpret. It returns the innermost active call for which
 authoring metadata exists. Only `Round` and `IfError` have that metadata in this slice. Unknown or
 other known calls do not hide an enclosing supported call. Calls remain active immediately after
 the opening parenthesis and until immediately after their closing parenthesis. Offsets are integer

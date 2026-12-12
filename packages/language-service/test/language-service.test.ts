@@ -58,6 +58,12 @@ describe("signature help", () => {
     ["IfError({a:1,b:2}, [1,2],", "IfError", 2, 0],
     ["IfError(Other(1,2),", "IfError", 1, 1],
     ["IfError({a: Round(1,", "Round", 1, 1],
+    ["IfError(Round({a:1), 2", "IfError", 1, 1],
+    ["IfError(Round([1), 2", "IfError", 1, 1],
+    ["IfError({a 1, 2", "IfError", 1, 1],
+    ["IfError(Round({a:1", "Round", 0, 0],
+    ["IfError(Round({a:1), Round(", "Round", 0, 0],
+    ["Round(1+)", "Round", 0, 0],
     ["IfError(1,,Round(", "Round", 0, 0],
     ['IfError(\r\n"😀",', "IfError", 1, 1],
     ["IfError(1 +", "IfError", 0, 0],
@@ -69,6 +75,23 @@ describe("signature help", () => {
       activeArgument,
       activeParameter,
       signature: { name },
+    });
+  });
+
+  it("uses recovered call boundaries after a missing record delimiter", async () => {
+    const text = "Round({a:1)";
+    expect(
+      await service.signatureHelp({ document: document(text) }, text.length - 1),
+    ).toMatchObject({ signature: { name: "Round" }, activeArgument: 0 });
+    expect(await service.signatureHelp({ document: document(text) }, text.length)).toBeNull();
+  });
+
+  it("handles wide calls without exceeding the JavaScript argument limit", async () => {
+    const text = "IfError(" + "1,".repeat(150_000);
+    expect(await service.signatureHelp({ document: document(text) }, text.length)).toMatchObject({
+      signature: { name: "IfError" },
+      activeArgument: 150_000,
+      activeParameter: 0,
     });
   });
 

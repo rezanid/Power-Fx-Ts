@@ -6,10 +6,13 @@ merged PR #29 at `f357dd13b54b85a9188a74d0b6f489f99c153b12`. Scope, API and limi
 [ADR 0025](adr/0025-editor-authoring.md). Independent review and owner acceptance are pending.
 The async schema-only diagnostics operation delegates to `Engine.check`; signature help supports
 `Round` and `IfError` using core syntax/tokens and shared metadata. It does not evaluate formulas.
-Full local build, 2,560 tests, lint and formatting passed. Both compatibility profiles have
-byte-identical per-case verdicts against the baseline, including the existing `Text()` failure;
-see [comparison](research/editor-authoring-before-after.md). Final PR head and CI must be checked
-on GitHub, not inferred from these local checks.
+Review fixes after head `2442e79f33ba77b2e42481043da6dd0c95750d5d` make delimiter recovery follow
+parser boundaries and remove the argument-spread limit for wide calls. Full local build, 2,568
+tests, lint and formatting passed. Both compatibility profiles have byte-identical per-case
+verdicts against both that reviewed head and the merged baseline, including the existing `Text()`
+failure; see [comparison](research/editor-authoring-before-after.md). Final PR head and CI must be
+checked on GitHub, not inferred from these local checks. Follow-up review and owner acceptance
+remain pending.
 
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see
