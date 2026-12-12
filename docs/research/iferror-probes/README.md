@@ -16,7 +16,7 @@ TZ=UTC dotnet run --no-build --project tools/reference-harness -- probe decimal 
   > docs/research/iferror-probes/reference-v1-decimal.tsv
 ```
 
-The 58 formulas probe arity, multiple value/replacement pairs and an optional default, lazy
+The 60 formulas probe arity, multiple value/replacement pairs and an optional default, lazy
 evaluation, Blank and Error results, scalar coercion, record/table result unions, diagnostics,
 outer `With` scope, `FirstError`/`AllErrors`, and the sealed system-record boundary.
 
@@ -41,7 +41,8 @@ outer `With` scope, `FirstError`/`AllErrors`, and the sealed system-record bound
   `Details` has `HttpResponse: Text` and `HttpStatusCode: Number`; the tested interpreter-produced
   errors populate Kind and Message and leave Details, Observed and Source Blank. For the existing
   TypeScript Error kinds, upstream Kind values are Div0=13, Numeric=24, and InvalidArgument=25.
-  Under en-US, the probes record the localized messages for these three kinds.
+  Under en-US, the probes record the messages for these three kinds, including operator-specific
+  Float failures, exact Decimal overflow, and an invalid numeric Text conversion.
 - `FirstError` and rows in `AllErrors` are sealed system records. The reference rejects
   `AddColumns` and `RenameColumns` on them, even though direct field access, `First`, `CountRows`,
   `DropColumns`, and `ShowColumns` work. Ordinary TypeScript Record/Table values do not encode this

@@ -39,6 +39,8 @@ IfError(Value("bad"), FirstError.Message, "fallback")	Text	"The value \u0027bad\
 IfError(1/0 + Value("bad"), FirstError.Kind)	Number	Number(13)
 IfError(Float("1e300") * Float("1e300"), FirstError.Kind)	Number	Number(24)
 IfError(Float("1e300") * Float("1e300"), FirstError.Message, "fallback")	Text	"The function \u0027*\u0027 returned a non-finite number."
+IfError(Decimal("79228162514264337593543950335") + Decimal(1), FirstError.Kind)	Decimal	Decimal(24)
+IfError(Decimal("79228162514264337593543950335") + Decimal(1), FirstError.Message, "fallback")	Text	"Overflow"
 IfError(1/0, ErrorResult)	Number	Blank
 IfError(1/0, With(FirstError, Kind))	Number	Number(13)
 With({x: 4}, IfError(x/0, x + FirstError.Kind))	Number	Number(17)
