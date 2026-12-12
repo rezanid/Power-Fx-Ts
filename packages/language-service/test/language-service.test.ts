@@ -1,0 +1,128 @@
+import { describe, expect, it, vi } from "vitest";
+import { defineSchema, NumberType } from "@powerfx-ts/core";
+import { Engine } from "@powerfx-ts/engine";
+import { PowerFxLanguageService, type DocumentSnapshot } from "../src/index.js";
+
+const document = (text: string): DocumentSnapshot => ({ id: "formula", version: 7, text });
+
+describe("schema-only diagnostics", () => {
+  it.each(["float", "decimal"] as const)("matches Engine.check in %s mode", async (numberMode) => {
+    const options = { numberMode, parse: { allowChaining: true } };
+    const engine = new Engine(options);
+    const service = new PowerFxLanguageService(options);
+    const schema = defineSchema({ Price: NumberType }, "v1");
+    const evaluate = vi.spyOn(Engine.prototype, "evaluate");
+    const evaluateChecked = vi.spyOn(Engine.prototype, "evaluateChecked");
+    try {
+      for (const text of ["Price + 1", "Price + Missing", "Price +", "Text(Price)", "1; 2"]) {
+        const expected = engine.check(text, { schema });
+        const actual = await service.diagnostics({ document: document(text), schema });
+        expect(actual).toEqual({
+          documentId: "formula",
+          documentVersion: 7,
+          diagnostics: expected.diagnostics,
+          unsupported: expected.unsupported,
+          ok: expected.ok,
+        });
+      }
+      expect(evaluate).not.toHaveBeenCalled();
+      expect(evaluateChecked).not.toHaveBeenCalled();
+    } finally {
+      evaluate.mockRestore();
+      evaluateChecked.mockRestore();
+    }
+  });
+
+  it("reports invalid source separately from unsupported features", async () => {
+    const service = new PowerFxLanguageService();
+    const invalid = await service.diagnostics({ document: document("1 +") });
+    const unsupported = await service.diagnostics({ document: document("Text(1)") });
+    expect(invalid.diagnostics.some((diagnostic) => diagnostic.severity === "error")).toBe(true);
+    expect(invalid.unsupported).toEqual([]);
+    expect(unsupported.unsupported.length).toBeGreaterThan(0);
+    expect(unsupported.ok).toBe(false);
+  });
+});
+
+describe("signature help", () => {
+  const service = new PowerFxLanguageService();
+
+  it.each([
+    ["Round(", "Round", 0, 0],
+    ["Round(1,", "Round", 1, 1],
+    ["Round(1,2,", "Round", 2, null],
+    ["IfError(1,2,3,", "IfError", 3, 1],
+    ["IfError(Round(1,", "Round", 1, 1],
+    ["IfError(Round(1,2),", "IfError", 1, 1],
+    ['IfError("a,b",', "IfError", 1, 1],
+    ["IfError({a:1,b:2}, [1,2],", "IfError", 2, 0],
+    ["IfError(Other(1,2),", "IfError", 1, 1],
+    ["IfError({a: Round(1,", "Round", 1, 1],
+    ["IfError(1,,Round(", "Round", 0, 0],
+    ['IfError(\r\n"😀",', "IfError", 1, 1],
+    ["IfError(1 +", "IfError", 0, 0],
+  ])("%s", async (text, name, activeArgument, activeParameter) => {
+    const result = await service.signatureHelp({ document: document(text) }, text.length);
+    expect(result).toMatchObject({
+      documentId: "formula",
+      documentVersion: 7,
+      activeArgument,
+      activeParameter,
+      signature: { name },
+    });
+  });
+
+  it("uses shared arity and parameter structure", async () => {
+    expect((await service.signatureHelp({ document: document("Round(") }, 6))?.signature).toEqual({
+      name: "Round",
+      minArgs: 2,
+      maxArgs: 2,
+      parameters: ["number", "num_digits"],
+    });
+
+    expect((await service.signatureHelp({ document: document("IfError(") }, 8))?.signature).toEqual(
+      {
+        name: "IfError",
+        minArgs: 2,
+        maxArgs: null,
+        parameters: ["value", "fallback"],
+        repeatFrom: 0,
+      },
+    );
+  });
+
+  it("does not expose mutable shared signature metadata", async () => {
+    const request = { document: document("Round(") };
+    const first = await service.signatureHelp(request, 6);
+    if (first === null) throw new Error("Expected signature help");
+    const parameters = first.signature.parameters as string[];
+    parameters[0] = "changed";
+    expect((await service.signatureHelp(request, 6))?.signature.parameters[0]).toBe("number");
+  });
+
+  it("handles cursor boundaries and rejects invalid offsets", async () => {
+    const text = 'Round("😀", 2)';
+    const request = { document: document(text) };
+    expect(await service.signatureHelp(request, 0)).toBeNull();
+    expect(await service.signatureHelp(request, 5)).toBeNull();
+    expect(await service.signatureHelp(request, 6)).toMatchObject({ activeArgument: 0 });
+    expect(await service.signatureHelp(request, 8)).toMatchObject({ activeArgument: 0 });
+    expect(await service.signatureHelp(request, text.length)).toBeNull();
+    for (const offset of [-1, text.length + 1, 1.5, NaN]) {
+      await expect(service.signatureHelp(request, offset)).rejects.toThrow(RangeError);
+    }
+  });
+
+  it("does not mistake strings or comments for calls", async () => {
+    for (const text of ['"Round(1,"', "/* IfError( */ 1"]) {
+      expect(await service.signatureHelp({ document: document(text) }, text.length)).toBeNull();
+    }
+  });
+
+  it("observes cancellation before either operation", async () => {
+    const reason = new Error("cancelled");
+    const request = { document: document("Round("), signal: { aborted: true, reason } };
+    await expect(service.diagnostics(request)).rejects.toBe(reason);
+    await expect(service.signatureHelp(request, 6)).rejects.toBe(reason);
+  });
+});
