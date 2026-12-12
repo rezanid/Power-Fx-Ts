@@ -66,3 +66,8 @@ outer `With` scope, `FirstError`/`AllErrors`, and the sealed system-record bound
 
 These are original probe formulas and reference outputs; no upstream implementation or corpus
 content is copied.
+
+Three supplemental runtime-message probes were captured after implementation work began, to check
+additional existing error producers identified during verification. Inputs and both profile outputs
+are in `iferror-runtime-message-inputs.txt` and `iferror-runtime-message-v1-{float,decimal}.tsv`.
+They verify invalid Boolean coercion, implicit invalid numeric coercion and Decimal Round overflow.

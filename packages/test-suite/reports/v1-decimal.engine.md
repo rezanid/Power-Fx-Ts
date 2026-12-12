@@ -4,9 +4,9 @@
 - Runner: engine
 - Setup: `PowerFxV1,disable:NumberIsFloat,DecimalSupport` (number mode: decimal, culture en-US, time zone UTC)
 - Cases: 22047 total, 5874 not applicable to this profile
-- Pass 3468, fail 1, skip 56, unsupported 12648
-- Unsupported by reason: feature 9436, setup 3212, profile 0
-- Passing compile-error cases whose error set differs from upstream's (strict diagnostic, not a verdict): 38
+- Pass 3563, fail 1, skip 56, unsupported 12553
+- Unsupported by reason: feature 9341, setup 3212, profile 0
+- Passing compile-error cases whose error set differs from upstream's (strict diagnostic, not a verdict): 48
 - Passing numeric cases accepted only by upstream's float tolerance (diagnostic, not a verdict): 7
 
 | File | Total | Pass | Fail | Skip | Unsupported |
@@ -31,7 +31,7 @@
 | CharT.txt | 5 | 0 | 0 | 0 | 5 |
 | Clear.txt | 4 | 0 | 0 | 0 | 4 |
 | Clear_V1Compat.txt | 9 | 0 | 0 | 0 | 9 |
-| Coalesce.txt | 77 | 42 | 0 | 0 | 35 |
+| Coalesce.txt | 77 | 44 | 0 | 0 | 33 |
 | Coalesce_V1Compat.txt | 5 | 5 | 0 | 0 | 0 |
 | Collect_V1Compat.txt | 27 | 0 | 0 | 0 | 27 |
 | Color.txt | 21 | 0 | 0 | 0 | 21 |
@@ -73,11 +73,11 @@
 | DecimalIntReturn_DVDecimal.txt | 24 | 2 | 0 | 1 | 21 |
 | DecimalMathFuncs_NumberIsFloatDisabled.txt | 147 | 35 | 0 | 0 | 112 |
 | DecimalMathFuncs_NumberIsFloatDisabled_DVDecimal.txt | 159 | 39 | 0 | 0 | 120 |
-| DecimalNonMathFuncs.txt | 84 | 31 | 0 | 5 | 48 |
-| DecimalNonMathFuncs_DVDecimal.txt | 90 | 31 | 0 | 4 | 55 |
+| DecimalNonMathFuncs.txt | 84 | 35 | 0 | 5 | 44 |
+| DecimalNonMathFuncs_DVDecimal.txt | 90 | 35 | 0 | 4 | 51 |
 | DecimalOps.txt | 226 | 83 | 0 | 0 | 143 |
 | DecimalOps_DVDecimal.txt | 219 | 83 | 0 | 0 | 136 |
-| DecimalOverflow.txt | 65 | 44 | 0 | 0 | 21 |
+| DecimalOverflow.txt | 65 | 50 | 0 | 0 | 15 |
 | Distinct.txt | 29 | 0 | 0 | 0 | 29 |
 | Distinct_V1Compat.txt | 2 | 0 | 0 | 0 | 2 |
 | DropColumns_SupportColumnNamesAsIdentifiers.txt | 21 | 21 | 0 | 0 | 0 |
@@ -86,8 +86,8 @@
 | EncodeURL.txt | 20 | 0 | 0 | 0 | 20 |
 | EndsWith.txt | 51 | 0 | 0 | 0 | 51 |
 | Equality.txt | 28 | 20 | 0 | 0 | 8 |
-| Error.txt | 87 | 5 | 0 | 0 | 82 |
-| ErrorKinds.txt | 206 | 20 | 0 | 0 | 186 |
+| Error.txt | 87 | 15 | 0 | 0 | 72 |
+| ErrorKinds.txt | 206 | 22 | 0 | 0 | 184 |
 | ErrorKinds_ColumnNamesAsIdentifiers.txt | 1 | 1 | 0 | 0 | 0 |
 | Escaping.txt | 4 | 3 | 0 | 0 | 1 |
 | Exp.txt | 26 | 0 | 0 | 0 | 26 |
@@ -109,8 +109,8 @@
 | GUID.txt | 13 | 0 | 0 | 0 | 13 |
 | Hex2Dec.txt | 32 | 0 | 0 | 0 | 32 |
 | If.txt | 61 | 49 | 0 | 0 | 12 |
-| IfError.txt | 56 | 0 | 0 | 0 | 56 |
-| IfError_V1Compat.txt | 45 | 0 | 0 | 0 | 45 |
+| IfError.txt | 56 | 26 | 0 | 0 | 30 |
+| IfError_V1Compat.txt | 45 | 35 | 0 | 0 | 10 |
 | If_AllowsSideEffects.txt | 25 | 0 | 0 | 0 | 25 |
 | If_V1Compat.txt | 4 | 4 | 0 | 0 | 0 |
 | Index.txt | 22 | 0 | 0 | 0 | 22 |
@@ -130,7 +130,7 @@
 | JSON_V1Compat.txt | 2 | 0 | 0 | 0 | 2 |
 | Join.txt | 24 | 0 | 0 | 0 | 24 |
 | Language.txt | 1 | 0 | 0 | 0 | 1 |
-| LazyEvaluation_ShortCircuit.txt | 77 | 49 | 0 | 0 | 28 |
+| LazyEvaluation_ShortCircuit.txt | 77 | 53 | 0 | 0 | 24 |
 | Left.txt | 34 | 0 | 0 | 0 | 34 |
 | LeftRightT.txt | 30 | 0 | 0 | 0 | 30 |
 | Len.txt | 20 | 16 | 0 | 0 | 4 |
@@ -204,7 +204,7 @@
 | RoundUp.txt | 68 | 68 | 0 | 0 | 0 |
 | RoundUpT.txt | 16 | 0 | 0 | 0 | 16 |
 | RoundingOps.txt | 26 | 0 | 0 | 0 | 26 |
-| SQLCompiler.txt | 20 | 2 | 0 | 0 | 18 |
+| SQLCompiler.txt | 20 | 3 | 0 | 0 | 17 |
 | Search.txt | 18 | 0 | 0 | 0 | 18 |
 | Sequence.txt | 11 | 0 | 0 | 0 | 11 |
 | Sequence_Decimal.txt | 4 | 0 | 0 | 0 | 4 |
@@ -268,7 +268,7 @@
 | ValueFuncs_NumberIsDecimal.txt | 45 | 45 | 0 | 0 | 0 |
 | VarP.txt | 16 | 0 | 0 | 0 | 16 |
 | VoidToError.txt | 7 | 0 | 0 | 0 | 7 |
-| VoidToError_V1Compat.txt | 2 | 0 | 0 | 0 | 2 |
+| VoidToError_V1Compat.txt | 2 | 1 | 0 | 0 | 1 |
 | WeekNum.txt | 49 | 0 | 0 | 0 | 49 |
 | WeekNum_StronglyTypedEnumEnabled.txt | 5 | 0 | 0 | 0 | 5 |
 | Weekday.txt | 38 | 0 | 0 | 0 | 38 |

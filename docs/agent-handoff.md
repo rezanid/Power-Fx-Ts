@@ -1,7 +1,10 @@
 # Agent handoff: current state
 
-Current `main` baseline: `c32a6ebe56369867f89eb7613fb72b542289af92` (Abs/Int/Trunc, PR #27).
-Scalar Round/RoundDown/RoundUp is implemented and awaiting independent review (ADR 0023).
+IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
+The PR's `build` check and main CI for that merge SHA succeeded; see
+[main run 43715281804](https://github.com/rezanid/Power-Fx-Ts/actions/runs/43715281804). This
+records merge and CI only; review approval is not inferred. Scalar Round/RoundDown/RoundUp is
+implemented and awaiting independent review (ADR 0023).
 FirstN/Last/LastN merged in PR #25; its final-head CI passed. The accepted table-selection count
 saturation rule and its runtime portability boundary remain documented in ADR 0021.
 IsBlankOrError was implemented from `78bd2f7452aa6f14302aaa2b64124b7a5a6259aa` (PR #17 merge); IsEmpty's
@@ -12,7 +15,7 @@ Upstream pin: `df4ceba5e08220db670c25afead342ce699c50b5` (`docs/provenance.md`).
 Profiles: `v1-float` (default, PowerFxV1 + NumberIsFloat) and `v1-decimal` (opt-in
 `new Engine({ numberMode: "decimal" })`), culture en-US, UTC.
 
-## Completed milestones (PRs #2–#10, #12–#13, #16, #18, #20–#27, all merged)
+## Completed milestones (PRs #2–#10, #12–#13, #16, #18, #20–#28, all merged)
 
 Vertical slice (lexer/parser/binder/evaluator, compat runner) → parser parity → typed context and
 schema separation → record literals and `With` → tables, row scopes, `Filter`, `ThisRecord`/`As` →
@@ -77,6 +80,10 @@ localization extensibility review (PR #26) → scalar `Abs`, `Int`, `Trunc` (PR 
   Custom numeric backends additionally require `round` and `roundUp`. RoundDown reuses unchanged
   `trunc`; exact Decimal operations preserve intermediate rounding/underflow and Numeric overflow.
   Float Round preserves upstream epsilon and operation order, not an idealized rounding rule.
+- ADR 0024 `IfError` (owner-approved and implemented; independent review pending). It reuses the
+  existing Error model, adds lazy value/replacement/default evaluation and scoped
+  `FirstError`/`AllErrors`, and preserves explicit scalar coercions and aggregate conformance.
+  Host-created Errors and sealed-system `AddColumns`/`RenameColumns` remain unsupported.
 - Evaluation-budget accounting is per evaluated node; exact upstream step counts are not required.
 
 ## Merged, acceptance not recorded
@@ -112,16 +119,19 @@ localization extensibility review (PR #26) → scalar `Abs`, `Int`, `Trunc` (PR 
 
 ## Coverage and remaining work
 
-- Research inventory: `docs/research/powerfx-coverage-inventory.md` (source baseline before this
-  milestone is `c32a6ebe56369867f89eb7613fb72b542289af92`, upstream pin
+- Research inventory: `docs/research/powerfx-coverage-inventory.md` (IfError baseline
+  `26a5dbcbbac40d287b18a366e2abfa9d794b9327`, upstream pin
   `df4ceba5e08220db670c25afead342ce699c50b5`).
 - The current candidate inventory counts 145 unique Core-registered upstream function names: 14
-  implemented in the supported slice, 17 partial, 113 missing, and 1 deliberately excluded
+  implemented in the supported slice, 18 partial, 112 missing, and 1 deliberately excluded
   (`Patch`). Upstream's additional
   `OtherKnownFunctions`, overload scope, method and uncertainty are itemized separately.
-- Candidate reports after scalar rounding: `v1-float` 2869 / 1 / 46 / 12043 and `v1-decimal`
-  3468 / 1 / 56 / 12648 (pass / fail / skip / unsupported). Do not treat corpus outcomes as
+- Candidate reports after IfError: `v1-float` 2950 / 1 / 46 / 11962 and `v1-decimal`
+  3563 / 1 / 56 / 12553 (pass / fail / skip / unsupported). Do not treat corpus outcomes as
   language completeness.
+- Per-case comparison against baseline `26a5dbc` has 81 float and 95 decimal
+  `unsupported` → `pass` transitions, zero pass-to-non-pass regressions, and no other transitions.
+  The existing `Text()` failure remains unchanged; see `docs/research/iferror-before-after.md`.
 - Language/runtime foundation is a narrow, tested slice; authoring services are scaffolds; Monaco,
   React, PCF, LSP, connectors and gateway are not implemented. The remaining bounded candidates are
   proposals only.
@@ -133,7 +143,7 @@ localization extensibility review (PR #26) → scalar `Abs`, `Int`, `Trunc` (PR 
   `v1-float` 2228 / 1 / 46 / 12684 and `v1-decimal` 2758 / 1 / 56 / 13358. The one failure in
   each profile remains
   `Text_ExcelCompat_PowerFxV1Compat.txt:13` (`Text()` formatting). Remaining unsupported cases are mostly
-  unimplemented builtins (e.g. `IfError`, math/text/date functions, `Text`); 16 `IsEmpty` cases remain
+  unimplemented builtins (e.g. math/text/date functions, `Text`); 16 `IsEmpty` cases remain
   excluded by the accepted milestone scope.
 - Empty text in `If` results, table literals and `Table(...)` is Blank (ADR 0013, option B, merged);
   other future retention sites must be probed before enabling `emptyTextAsBlank`.
@@ -301,9 +311,10 @@ owner's behalf by documentation PRs; the owner may update the labels separately.
 
 ## Next
 
-No milestone after scalar Round/RoundDown/RoundUp has been selected or accepted. The remaining candidates in
-`docs/research/powerfx-coverage-inventory.md` are proposals only; do not start another milestone
-without owner approval.
+`IfError` is the current owner-approved milestone, implemented from baseline `26a5dbc`. See ADR
+0024, its milestone spec, and `docs/research/iferror-before-after.md`. Do not start another
+milestone before independent review and owner acceptance; other candidates in
+`docs/research/powerfx-coverage-inventory.md` remain proposals.
 
 ## Merged milestone: scalar Abs / Int / Trunc (PR #27)
 
@@ -351,3 +362,23 @@ without owner approval.
   regenerate exactly; registry counts and relative documentation links reconcile.
 - Table/untyped overloads, other math functions, localization and unrelated refactoring remain
   excluded. Final-head CI and independent review remain delivery gates.
+
+## Implemented milestone, review pending: `IfError`
+
+- Owner accepted the slice from baseline `26a5dbcbbac40d287b18a366e2abfa9d794b9327`, confirmed as
+  PR #28's merge. Its build check and main CI succeeded; review approval is not inferred.
+- Scope and boundaries: ADR 0024 and `docs/milestones/0024-iferror-milestone-spec.md`. The
+  implementation uses lazy value/replacement/default evaluation, shared result typing and explicit
+  scalar coercions/aggregate conformance, and scopes immutable `FirstError`/`AllErrors`. Host Errors
+  and sealed-system `AddColumns`/`RenameColumns` remain unsupported.
+- Sixty original C# probes and both profile outputs were committed before engine changes in
+  `ed1e18d`, `04fa59b`, `d88ba1e`, and `410f647`. Three later probes confirm Boolean conversion,
+  implicit number conversion and Decimal rounding-overflow messages.
+- All 60 original probes plus 3 supplemental probes replay in each profile; the three sealed-system
+  transformation formulas are explicitly asserted unsupported. See
+  `docs/research/iferror-probes/README.md`.
+- Per-case compat comparison against the saved baseline uses identical sets: 81 float and 95
+  decimal `unsupported` → `pass` transitions; zero pass-to-non-pass regressions and no other
+  transitions. The `Text()` failure remains unchanged. See
+  `docs/research/iferror-before-after.md`.
+- Final build/test/lint/format checks, PR creation and final-head CI evidence are pending.

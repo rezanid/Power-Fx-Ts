@@ -7,11 +7,62 @@ import {
   combineErrors,
   decimal,
   error,
+  numericError,
   number,
+  record,
+  table,
   text,
+  type ErrorKind,
   type FormulaValue,
 } from "../values/values.js";
 import { coerceValue } from "../evaluator/coercion.js";
+
+/** Numeric values from the pinned Power Fx public ErrorKind enum. */
+const ERROR_KIND_CODES: Readonly<Record<ErrorKind, number>> = {
+  Div0: 13,
+  Numeric: 24,
+  InvalidArgument: 25,
+};
+
+const errorScopeRecord = (
+  kind: ErrorKind,
+  message: string,
+  context: Parameters<FunctionImplementation>[1],
+) => {
+  const kindValue = context.numerics.float.fromNumber(ERROR_KIND_CODES[kind]);
+  if (kindValue === undefined)
+    throw new Error(`The Float backend cannot represent ErrorKind ${kind}.`);
+  return record([
+    { name: "Details", value: blank },
+    { name: "Kind", value: number(kindValue) },
+    { name: "Message", value: text(message) },
+    { name: "Observed", value: blank },
+    { name: "Source", value: blank },
+  ]);
+};
+
+/** `IfError` catches only reached value errors; each replacement runs in its error scope. */
+const ifErrorFunction: FunctionImplementation = (args, context, _returnType, scopeId) => {
+  if (scopeId === undefined) throw new Error("IfError is missing its bound scope.");
+  for (let index = 0; index < args.length - 1; index += 2) {
+    const value = context.evaluate(args[index]!);
+    if (value.kind === "Error") {
+      if (value.errors.length === 0) throw new Error("IfError received an empty Error value.");
+      const allErrors = value.errors.map((item) =>
+        errorScopeRecord(item.kind, item.message, context),
+      );
+      const scope = record([
+        { name: "FirstError", value: allErrors[0]! },
+        { name: "AllErrors", value: table(allErrors) },
+      ]);
+      return context.withScope(scopeId, scope, () => context.evaluate(args[index + 1]!));
+    }
+
+    if (index + 1 === args.length - 1) return value;
+    if (index + 2 === args.length - 1) return context.evaluate(args[index + 2]!);
+  }
+  throw new Error("IfError reached an impossible argument position.");
+};
 
 function mapSimpleCase(
   value: string,
@@ -102,7 +153,7 @@ const scalarMath =
       ? operand.kind === "Decimal"
         ? decimal(result.value)
         : number(result.value)
-      : error(result.kind);
+      : numericError(result.kind, backend.name, name);
   };
 
 /** `If(cond, then [, cond2, then2, ...] [, else])`; evaluates only the branches it needs. */
@@ -145,6 +196,7 @@ const isBlank = (value: FormulaValue): boolean =>
 
 export const BUILTIN_IMPLEMENTATIONS: ReadonlyMap<string, FunctionImplementation> = new Map([
   ["If", ifFunction],
+  ["IfError", ifErrorFunction],
   ["Coalesce", coalesceFunction],
   ["Blank", () => blank],
   ["IsEmpty", isEmptyFunction],
