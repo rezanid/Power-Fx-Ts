@@ -381,4 +381,7 @@ milestone before independent review and owner acceptance; other candidates in
   decimal `unsupported` → `pass` transitions; zero pass-to-non-pass regressions and no other
   transitions. The `Text()` failure remains unchanged. See
   `docs/research/iferror-before-after.md`.
-- Final build/test/lint/format checks, PR creation and final-head CI evidence are pending.
+- Local build, all 2,512 tests, lint, formatting, and both final compatibility runs passed at
+  implementation commit `4038dc24151c864d6de6948fff51ff00894b3d3f`. Draft PR #29 is open; verify its
+  current head and CI status in GitHub before any further work. Independent review and owner
+  acceptance remain pending.
