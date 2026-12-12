@@ -47,9 +47,13 @@ class Evaluator implements EvaluationContext {
     return this.options.numerics;
   }
 
+  checkCancellation(): void {
+    this.options.signal?.throwIfAborted();
+  }
+
   /** Cancellation and budget check; one step per node and per table row visited. */
   private tick(): void {
-    this.options.signal?.throwIfAborted();
+    this.checkCancellation();
     if (this.options.maxSteps !== undefined && ++this.steps > this.options.maxSteps) {
       throw new EvaluationBudgetExceeded();
     }
@@ -516,7 +520,7 @@ function fromResult(
 ): FormulaValue {
   return result.ok
     ? wrapNumeric(kind, result.value)
-    : numericError(result.kind, backend, functionName);
+    : numericError(result.kind, backend, functionName, result.message);
 }
 
 function numberOperation(
@@ -536,7 +540,7 @@ function numberOperation(
     case "Div":
       return fromResult(kind, numeric.div(a, b), numeric.name, "/");
     case "Power":
-      return fromResult(kind, numeric.pow(a, b), numeric.name, "^");
+      return fromResult(kind, numeric.pow(a, b), numeric.name, "Power");
     case "Lt":
       return boolean(numeric.compare(a, b) < 0);
     case "LtEq":

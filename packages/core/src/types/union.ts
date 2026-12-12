@@ -54,6 +54,7 @@ export function unionTypes(left: FormulaType, right: FormulaType): FormulaType |
 }
 
 export function unionRecords(a: RecordTypeOf, b: RecordTypeOf): RecordTypeOf | undefined {
+  if (a.fields.length === 0 && a.system === undefined && b.system === "Error") return b;
   if (a.system !== b.system) return undefined;
   const byName = new Map(a.fields.map((f) => [f.name, f]));
   for (const f of b.fields) {

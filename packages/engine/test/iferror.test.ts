@@ -8,6 +8,8 @@ const sealedSystemCases = new Set([
   "IfError(1/0, AddColumns(FirstError, Foo, 1), Blank())",
   "IfError(1/0, AddColumns(AllErrors, Foo, 1), Blank())",
   "IfError(1/0, RenameColumns(AllErrors, Message, Msg), Blank())",
+  "IfError(1/0, AddColumns(Table(FirstError), Extra, 1), Blank())",
+  "IfError(1/0, With(FirstError, AddColumns(ThisRecord, Extra, 1)), Blank())",
 ]);
 
 const loadProbe = (file: string) =>
@@ -29,6 +31,10 @@ describe.each(["float", "decimal"] as const)(
       rows.filter((row) => !sealedSystemCases.has(row.expr)),
     );
     replayRows(engine, loadProbe(`iferror-runtime-message-v1-${mode}.tsv`));
+    replayRows(
+      engine,
+      loadProbe(`iferror-review-v1-${mode}.tsv`).filter((row) => !sealedSystemCases.has(row.expr)),
+    );
 
     for (const expression of sealedSystemCases) {
       it(`keeps unsupported sealed-system transformation explicit: ${expression}`, async () => {
@@ -73,13 +79,31 @@ describe("IfError evaluation contract", () => {
       },
       throwIfAborted() {
         checks++;
-        if (checks === 5) throw reason;
+        if (checks === 6) throw reason;
       },
     };
     await expect(new Engine().evaluate("IfError(1 / 0, FirstError.Kind)", { signal })).rejects.toBe(
       reason,
     );
-    expect(checks).toBe(5);
+    expect(checks).toBe(6);
+  });
+
+  it("checks cancellation for each AllErrors entry before evaluating the replacement", async () => {
+    const reason = new Error("cancel during error reification");
+    let checks = 0;
+    const signal = {
+      get aborted() {
+        return false;
+      },
+      throwIfAborted() {
+        checks++;
+        if (checks === 10) throw reason;
+      },
+    };
+    await expect(
+      new Engine().evaluate("IfError(1 / 0 + 2 / 0, FirstError.Kind)", { signal }),
+    ).rejects.toBe(reason);
+    expect(checks).toBe(10);
   });
 
   it("returns an error from a replacement without catching it again", async () => {
@@ -125,5 +149,70 @@ describe("IfError evaluation contract", () => {
     expect(Object.isFrozen(first.fields)).toBe(true);
     expect(Object.isFrozen(all)).toBe(true);
     expect(Object.isFrozen(all.rows)).toBe(true);
+  });
+
+  it("preserves Error metadata for a Power overflow", async () => {
+    const engine = new Engine();
+    const result = await engine.evaluate('IfError(Float("1e200") ^ 2, FirstError, Blank())');
+    expect(result.kind).toBe("value");
+    if (result.kind !== "value" || result.value.kind !== "Record") {
+      throw new Error("expected the reified Power error record");
+    }
+    const kind = result.value.fields.find((field) => field.name === "Kind")?.value;
+    expect(kind?.kind).toBe("Number");
+    if (kind?.kind !== "Number") throw new Error("expected the Numeric ErrorKind");
+    expect(engine.formatNumber(kind.value)).toBe("24");
+    expect(result.value.fields.find((field) => field.name === "Message")?.value).toEqual({
+      kind: "Text",
+      value: "Overflow",
+    });
+  });
+
+  it("unions an empty record with the sealed Error result type", async () => {
+    for (const expression of ["IfError(1/0, FirstError, {})", "IfError(1, FirstError, {})"]) {
+      const checked = new Engine().check(expression);
+      expect(checked.ok).toBe(true);
+      expect(checked.type).toMatchObject({ kind: "Record", system: "Error" });
+    }
+
+    const blankDefault = await new Engine().evaluate("IfError(1, FirstError, {})");
+    expect(blankDefault.kind).toBe("value");
+    if (blankDefault.kind !== "value" || blankDefault.value.kind !== "Record") {
+      throw new Error("expected the sealed Error record");
+    }
+    expect(blankDefault.value.fields.map((field) => [field.name, field.value.kind])).toEqual([
+      ["Details", "Blank"],
+      ["Kind", "Blank"],
+      ["Message", "Blank"],
+      ["Observed", "Blank"],
+      ["Source", "Blank"],
+    ]);
+  });
+
+  it("keeps projections available for sealed Error tables", async () => {
+    const result = await new Engine().evaluate(
+      "IfError(1/0, ShowColumns(Table(FirstError), Kind), Blank())",
+    );
+    expect(result.kind).toBe("value");
+    if (result.kind !== "value") throw new Error("expected a projected table");
+    expect(result.value.kind).toBe("Table");
+    if (result.value.kind !== "Table" || result.value.rows[0]?.kind !== "Record") {
+      throw new Error("expected one projected Error row");
+    }
+    expect(result.value.rows).toHaveLength(1);
+    expect(result.value.rows[0].fields.map((field) => field.name)).toEqual(["Kind"]);
+  });
+
+  it("preserves the sealed Error row and ThisRecord identities", () => {
+    const tableType = new Engine().check("IfError(1/0, Table(FirstError), Blank())").type;
+    expect(tableType).toMatchObject({
+      kind: "Table",
+      row: { kind: "Record", system: "Error" },
+    });
+    if (tableType.kind !== "Table") throw new Error("expected a table type");
+    expect(tableType.system).toBeUndefined();
+
+    const withType = new Engine().check("IfError(1/0, With(FirstError, ThisRecord), Blank())").type;
+    expect(withType).toMatchObject({ kind: "Record", system: "Error" });
   });
 });

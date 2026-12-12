@@ -48,9 +48,10 @@ const ifErrorFunction: FunctionImplementation = (args, context, _returnType, sco
     const value = context.evaluate(args[index]!);
     if (value.kind === "Error") {
       if (value.errors.length === 0) throw new Error("IfError received an empty Error value.");
-      const allErrors = value.errors.map((item) =>
-        errorScopeRecord(item.kind, item.message, context),
-      );
+      const allErrors = value.errors.map((item) => {
+        context.checkCancellation();
+        return errorScopeRecord(item.kind, item.message, context);
+      });
       const scope = record([
         { name: "FirstError", value: allErrors[0]! },
         { name: "AllErrors", value: table(allErrors) },

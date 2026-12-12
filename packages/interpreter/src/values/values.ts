@@ -112,8 +112,10 @@ export function numericError(
   kind: "Div0" | "Numeric",
   backend: "float" | "decimal",
   functionName: string,
+  message?: string,
 ): ErrorValue {
   if (kind === "Div0") return error(kind, "Invalid operation: division by zero.");
+  if (message !== undefined) return error(kind, message);
   if (backend === "decimal") return error(kind, "Overflow");
   return error(kind, `The function '${functionName}' returned a non-finite number.`);
 }

@@ -83,7 +83,11 @@ localization extensibility review (PR #26) → scalar `Abs`, `Int`, `Trunc` (PR 
 - ADR 0024 `IfError` (owner-approved and implemented; independent review pending). It reuses the
   existing Error model, adds lazy value/replacement/default evaluation and scoped
   `FirstError`/`AllErrors`, and preserves explicit scalar coercions and aggregate conformance.
-  Host-created Errors and sealed-system `AddColumns`/`RenameColumns` remain unsupported.
+  Follow-up review fixes preserve the sealed marker through `Table` and `With`/`ThisRecord`, allow
+  the empty-record branch to adopt the sealed Error result type, match Power overflow/NaN messages,
+  and check cancellation per reified error without adding budget steps. Host-created Errors and
+  sealed-system `AddColumns`/`RenameColumns` remain unsupported; see the review probes and updated
+  per-case evidence in `docs/research/iferror-before-after.md`.
 - Evaluation-budget accounting is per evaluated node; exact upstream step counts are not required.
 
 ## Merged, acceptance not recorded

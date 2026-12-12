@@ -74,7 +74,7 @@ They verify invalid Boolean coercion, implicit invalid numeric coercion and Deci
 
 ## Independent-review probes
 
-The six review formulas in `iferror-review-inputs.txt` and their float/decimal outputs were captured
+The seven review formulas in `iferror-review-inputs.txt` and their float/decimal outputs were captured
 from the pinned C# harness before changing the implementation for review feedback. Both sealed
 `AddColumns` cases produce the upstream system-record diagnostics. Float power overflow yields
 `Numeric` with message `Overflow`; a negative base with a fractional exponent yields the distinct

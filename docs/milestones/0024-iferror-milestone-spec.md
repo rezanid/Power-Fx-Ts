@@ -34,6 +34,16 @@ recovery, new error producers, new host capabilities, unrelated refactoring and 
 - `AddColumns` and `RenameColumns` over `FirstError` / `AllErrors` remain `unsupported` because the
   internal sealed-system type behavior is not implemented faithfully. `DropColumns` and
   `ShowColumns` are supported for those values.
+- Follow-up review probes confirm that sealed Error identity must survive `Table(FirstError)` and
+  `With(FirstError, ...)` / `ThisRecord`. The Table row stays sealed and the outer Table type
+  remains unmarked, matching the pinned binder; those `AddColumns` forms remain explicitly
+  unsupported.
+  An empty ordinary record adopts the sealed Error record result type in the IfError fold. If that
+  branch is selected, all fields of the reified schema are Blank.
+- Power infinity produces Numeric/`Overflow`; a negative base with a fractional exponent produces
+  the non-finite message naming `Power`; zero to a negative exponent remains Div0. `AllErrors`
+  reification checks cancellation for each caught error before replacement evaluation, without
+  charging additional evaluation-budget steps.
 - Existing runtime error kinds in the probe slice are Div0=13, Numeric=24, and InvalidArgument=25.
   Message parity is verified for division by zero, numeric and Boolean conversion errors, Float
   non-finite results, and Decimal overflow. Host-created Errors, other kinds, localized messages
@@ -45,18 +55,20 @@ Original probes use `Features.PowerFxV1`, `en-US`, `UTC`, and both `v1-float` (`
 `v1-decimal` profiles. They do not depend on time zone or host capabilities. The C# reference was
 run with .NET SDK 10.0.403 / runtime 10.0.14 on macOS Arm64. The 60 original formulas and outputs
 were committed before engine changes. Three supplemental runtime-message inputs and outputs were
-captured later to verify additional existing error producers; see
+captured later to verify additional existing error producers. Seven independent-review formulas and
+outputs were captured from the pinned C# reference in both profiles before review fixes; see
 [`iferror-probes`](../research/iferror-probes/README.md).
 
 ## Verification and delivery
 
-- Replay all 60 original probe formulas and the supplemental runtime-message probes in both
-  profiles; assert sealed-system transformations remain explicitly unsupported.
+- Replay all 60 original probe formulas and supplemental runtime-message probes in both profiles;
+  assert all five sealed-system transformation cases remain explicitly unsupported and replay the
+  seven review probes (excluding the intentional unsupported diagnostics) in both profiles.
 - Run `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm format:check`, and both `compat v1-float` and
   `compat v1-decimal` profiles.
 - Compare final per-case verdicts against the identical baseline case sets; require zero
   pass-to-non-pass regressions, report all other transitions separately, and keep the existing
-  `Text()` failure independent.
+  `Text()` failure independent. The follow-up review run also compares against the reviewed PR head.
 - Update compatibility reports, before/after evidence, inventory, provenance and handoff. Open a
   draft PR only after final changes are committed and pushed; verify final-head CI. Stop for
   independent review and owner acceptance. Do not merge or begin another milestone.

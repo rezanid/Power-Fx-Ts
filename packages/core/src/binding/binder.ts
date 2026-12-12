@@ -209,12 +209,13 @@ interface Scope {
   readonly fields: readonly RecordField[] | undefined;
   readonly identifier: string | undefined;
   readonly requireIdentifier: boolean;
+  readonly system: "Error" | undefined;
 }
 
 function isSystemErrorType(type: FormulaType): boolean {
   return type.kind === "Record"
     ? type.system === "Error"
-    : type.kind === "Table" && type.system === "Error";
+    : type.kind === "Table" && (type.system === "Error" || type.row.system === "Error");
 }
 
 class Binder {
@@ -404,7 +405,11 @@ class Binder {
           kind: "ScopeRecord",
           scopeId: scope.id,
           span,
-          type: { kind: "Record", fields: scope.fields },
+          type: {
+            kind: "Record",
+            fields: scope.fields,
+            ...(scope.system === undefined ? {} : { system: scope.system }),
+          },
         };
       }
     }
@@ -487,7 +492,14 @@ class Binder {
       this.report(DiagnosticCodes.BadTypeExpected, scopeArg.span, ["Record", typeName(scope.type)]);
     }
     const id = this.nextScopeId++;
-    const body = this.withScope(id, fields, alias, () => this.bindExpression(bodyArg));
+    const body = this.withScope(
+      id,
+      fields,
+      alias,
+      () => this.bindExpression(bodyArg),
+      true,
+      scope.type.kind === "Record" ? scope.type.system : undefined,
+    );
     if (fields === undefined || body.type.kind === "Unknown") return this.invalid(node.span);
     return { kind: "With", scopeId: id, scope, body, span: node.span, type: body.type };
   }
@@ -498,12 +510,14 @@ class Binder {
     alias: string | undefined,
     bind: () => T,
     includeThisRecord = true,
+    system: "Error" | undefined = undefined,
   ): T {
     this.scopes.push({
       id,
       fields,
       identifier: includeThisRecord ? (alias ?? "ThisRecord") : alias,
       requireIdentifier: alias !== undefined,
+      system,
     });
     try {
       return bind();
@@ -527,6 +541,7 @@ class Binder {
     }
     const { source, alias } = this.bindScopeSource(sourceArg);
     let fields: readonly RecordField[] | undefined;
+    const system = source.type.kind === "Table" ? source.type.row.system : undefined;
     if (source.type.kind === "Table") fields = source.type.row.fields;
     else if (source.type.kind !== "Unknown") {
       if (source.type.kind === "Blank") {
@@ -539,16 +554,30 @@ class Binder {
     const id = this.nextScopeId++;
     if (node.args.length > 2) {
       // V1 rules reject the multi-predicate form; extra arguments are still bound in the row scope.
-      this.withScope(id, fields, alias, () => {
-        for (const extra of node.args.slice(1)) this.bindExpression(extra);
-      });
+      this.withScope(
+        id,
+        fields,
+        alias,
+        () => {
+          for (const extra of node.args.slice(1)) this.bindExpression(extra);
+        },
+        true,
+        system,
+      );
       if (fields !== undefined) {
         this.report(DiagnosticCodes.FilterOnlyTwoArgs, this.textSpan(node.args[2]!));
         this.report(DiagnosticCodes.InvalidFunctionArguments, node.callee.span, ["Filter"]);
       }
       return this.invalid(node.span);
     }
-    let predicate = this.withScope(id, fields, alias, () => this.bindExpression(predicateArg));
+    let predicate = this.withScope(
+      id,
+      fields,
+      alias,
+      () => this.bindExpression(predicateArg),
+      true,
+      system,
+    );
     if (fields === undefined || predicate.type.kind === "Unknown") return this.invalid(node.span);
     if (predicate.type.kind === "Record" || predicate.type.kind === "Table") {
       this.report(DiagnosticCodes.BooleanExpected, predicateArg.span);
@@ -1078,7 +1107,8 @@ class Binder {
       this.reportBadLookUpSource(node, sourceArg, source.type.kind === "Blank");
     }
     const id = this.nextScopeId++;
-    const inScope = <T>(bind: () => T): T => this.withScope(id, fields, alias, bind);
+    const inScope = <T>(bind: () => T): T =>
+      this.withScope(id, fields, alias, bind, true, rowType?.system);
     let predicate = inScope(() => this.bindExpression(predicateArg));
     const projection =
       projectionArg === undefined ? undefined : inScope(() => this.bindExpression(projectionArg));
@@ -1262,7 +1292,12 @@ class Binder {
           ? value
           : this.conformTo(value, shape === "row" ? target : { kind: "Table", row: target }, true),
     }));
-    return { kind: "Table", items, span: node.span, type: { kind: "Table", row: target } };
+    return {
+      kind: "Table",
+      items,
+      span: node.span,
+      type: { kind: "Table", row: target },
+    };
   }
 
   /**

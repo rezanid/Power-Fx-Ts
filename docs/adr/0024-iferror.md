@@ -34,17 +34,27 @@ this scope.
 
 Match the pinned en-US messages for the existing runtime error producers exercised by the probes:
 division by zero, numeric text conversion, invalid Boolean conversion, Float non-finite operator or
-function results, and Decimal overflow. Error messages are localized by upstream; this decision
-does not claim other locales. Other existing Error kinds, custom/host-created Error values and
-unprobed host runtime behavior remain unsupported.
+function results, and Decimal overflow. Power infinity is an Overflow error; Power NaN retains the
+non-finite message with the function name `Power`, while zero to a negative exponent remains
+divide-by-zero. Error messages are localized by upstream; this decision does not claim other locales.
+Other existing Error kinds, custom/host-created Error values and unprobed host runtime behavior
+remain unsupported.
 
 ## Sealed error schema boundary
 
 Represent `FirstError` and `AllErrors` with an internal sealed-system type marker so type unions
 cannot erase their identity. Direct field access, `First`, `CountRows`, `DropColumns`, and
-`ShowColumns` remain supported. `AddColumns` and `RenameColumns` on these sealed values remain
-explicitly unsupported instead of being treated as equivalent; the reference emits specific
-compile diagnostics. No general sealed-system type framework is introduced.
+`ShowColumns` remain supported. Preserve the marker through `Table(FirstError)` and
+`With(FirstError, ...)`/`ThisRecord`; the table row remains sealed while the outer `Table` type
+remains unmarked, as in the pinned binder. `AddColumns` on either sealed source and `RenameColumns` on
+sealed values remain explicitly unsupported instead of being treated as equivalent. The reference
+emits specific compile diagnostics. In IfError result unions, an empty ordinary record adopts the
+sealed Error record type, and selecting that empty branch yields the reified Error schema with Blank
+fields. No general sealed-system type framework is introduced.
+
+The interpreter checks cancellation before reifying each entry in `AllErrors`. These checks do not
+consume evaluation-budget steps: the documented budget remains one step per evaluated node and
+visited table row.
 
 ## Profile and host assumptions
 
@@ -56,8 +66,9 @@ input validation and Decimal representation are unchanged.
 ## Evidence
 
 The 60 original pre-implementation formulas and both reference outputs are in
-[`iferror-probes`](../research/iferror-probes/README.md); supplemental error-message probes are
-identified separately there. Both profile fixtures cover arity, lazy evaluation, scalar and
-aggregate result typing/coercion, Blank/Error, ordered errors, scopes, fields, diagnostics and the
-sealed-system boundary. The milestone spec records compatibility comparisons, checks and known
-limitations.
+[`iferror-probes`](../research/iferror-probes/README.md); supplemental error-message probes and the
+seven independent-review probes are identified separately there. The review probes were captured
+from the pinned C# harness in both profiles before implementation changes. Both profile fixtures
+cover arity, lazy evaluation, scalar and aggregate result typing/coercion, Blank/Error, ordered
+errors, scopes, fields, diagnostics and the sealed-system boundary. The milestone spec records
+compatibility comparisons, checks and known limitations.

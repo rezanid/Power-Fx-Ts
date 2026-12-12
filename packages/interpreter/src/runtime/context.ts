@@ -44,6 +44,7 @@ export class RuntimeUnsupportedError extends Error {
 /** Services a function implementation may use. Arguments are passed unevaluated. */
 export interface EvaluationContext {
   readonly numerics: Numerics;
+  checkCancellation(): void;
   evaluate(node: BoundNode): FormulaValue;
   withScope<T>(id: number, value: RecordValue | BlankValue | ErrorValue, run: () => T): T;
 }

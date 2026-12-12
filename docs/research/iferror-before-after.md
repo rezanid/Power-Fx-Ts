@@ -32,13 +32,22 @@ has changes in `DecimalNonMathFuncs.txt`, `DecimalNonMathFuncs_DVDecimal.txt`, a
 
 The existing failure `Text_ExcelCompat_PowerFxV1Compat.txt:13` remains `fail` in both profiles and
 is unrelated to this milestone. The three sealed-system `AddColumns`/`RenameColumns` reference
-cases remain explicitly `unsupported` rather than being counted as passes; their exact boundary is
-documented in [ADR 0024](../adr/0024-iferror.md).
+cases from the original probes remain explicitly `unsupported` rather than being counted as passes;
+the two review cases for `Table(FirstError)` and `With(FirstError, ...)` are unsupported as well.
+The exact boundary is documented in [ADR 0024](../adr/0024-iferror.md).
 
 ## Reference replay
 
-The 60 original pre-implementation C# probes and three supplemental runtime-message probes replay
-in both profiles. The three sealed-system transformation cases are asserted as unsupported; all
-other reference rows match static type, result and diagnostics. See
+The 60 original pre-implementation C# probes, three supplemental runtime-message probes, and seven
+independent-review C# probes are covered in both profiles. The five non-sealed review rows replay
+against C# static type and value; the two sealed `AddColumns` cases preserve the milestone's
+explicitly unsupported outcome, with their upstream diagnostics retained in the reference TSVs.
+All five sealed-system transformation cases are asserted as unsupported; all other reference rows
+match static type, result and diagnostics.
+The review fixes preserve Error identity through `Table` and `With`, match Power overflow/NaN/
+divide-by-zero messages and empty-record unions, and check cancellation per reified error. Final
+compatibility verdicts have no transitions against the reviewed PR head (14,959 float and 16,173
+decimal cases); baseline-to-final transitions remain unchanged at 81 and 95 `unsupported` → `pass`,
+with zero pass-to-non-pass regressions. See
 [`iferror-probes`](iferror-probes/README.md) and
 [`packages/engine/test/iferror.test.ts`](../../packages/engine/test/iferror.test.ts).
