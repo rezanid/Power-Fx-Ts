@@ -1,6 +1,6 @@
 # ADR 0026: Lexer fidelity for identifiers and control tokens
 
-Status: owner-approved; review follow-up fix implemented and locally verified, final-head CI pending.
+Status: owner-approved; review follow-up fix pushed; CI and independent review are tracked on PR #31.
 Baseline: `d6ca54240589f191c9d41d3af0761eb88e190533` (PR #30 merge).
 Upstream: `df4ceba5e08220db670c25afead342ce699c50b5`.
 

@@ -15,8 +15,8 @@ recorded in [ADR 0026](adr/0026-lexer-fidelity.md) and
 [the probe report](research/lexer-fidelity-probes/README.md). The review follow-up handles
 grouped/chained control access and distinguishes malformed special-name recovery from a genuine
 top-level semicolon chain. Local build, tests, lint, formatting, reference regeneration, and
-both-profile baseline comparisons pass; the final fix is not yet pushed or checked by CI. Do not
-start another milestone.
+both-profile baseline comparisons pass. The fix is pushed; see PR #31 for the current CI state.
+Independent reviewer follow-up is pending. Do not start another milestone.
 
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see
