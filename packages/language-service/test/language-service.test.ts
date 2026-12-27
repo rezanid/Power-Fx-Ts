@@ -33,6 +33,47 @@ describe("schema-only diagnostics", () => {
     }
   });
 
+  it.each(["float", "decimal"] as const)(
+    "preserves Round-family overload classifications in %s mode",
+    async (numberMode) => {
+      const options = { numberMode };
+      const engine = new Engine(options);
+      const service = new PowerFxLanguageService(options);
+      const evaluate = vi.spyOn(Engine.prototype, "evaluate");
+      const evaluateChecked = vi.spyOn(Engine.prototype, "evaluateChecked");
+      try {
+        for (const text of [
+          "Round([1,2],0)",
+          "If(true,Round([1],0),Round([2],0))",
+          "Round([1],{a:1})",
+          "Round([1],1e999)",
+        ]) {
+          const checked = engine.check(text);
+          const result = await service.diagnostics({ document: document(text) });
+          expect(result).toEqual({
+            documentId: "formula",
+            documentVersion: 7,
+            diagnostics: checked.diagnostics,
+            unsupported: checked.unsupported,
+            ok: checked.ok,
+          });
+          if (text === "Round([1],{a:1})" || text === "Round([1],1e999)") {
+            expect(result.diagnostics.length).toBeGreaterThan(0);
+            expect(result.unsupported).toEqual([]);
+          } else {
+            expect(result.diagnostics).toEqual([]);
+            expect(result.unsupported.length).toBeGreaterThan(0);
+          }
+        }
+        expect(evaluate).not.toHaveBeenCalled();
+        expect(evaluateChecked).not.toHaveBeenCalled();
+      } finally {
+        evaluate.mockRestore();
+        evaluateChecked.mockRestore();
+      }
+    },
+  );
+
   it("reports invalid source separately from unsupported features", async () => {
     const service = new PowerFxLanguageService();
     const invalid = await service.diagnostics({ document: document("1 +") });

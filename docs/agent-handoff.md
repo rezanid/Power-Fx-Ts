@@ -7,16 +7,21 @@ The async schema-only diagnostics operation delegates to `Engine.check`; signatu
 `Round` and `IfError` without evaluating formulas. Per-case evidence is in
 [the comparison](research/editor-authoring-before-after.md).
 
-The current owner-approved milestone is lexer fidelity from that merge SHA. Dedicated Self/Parent
-syntax, hostless diagnostics, explicitly unsupported host-dependent dotted access, and a
-reference-derived UTF-16 BMP identifier classifier are implemented in the current branch. The
-generated table, exhaustive comparison, runtime provenance, and explicit refresh policy are
-recorded in [ADR 0026](adr/0026-lexer-fidelity.md) and
-[the probe report](research/lexer-fidelity-probes/README.md). The review follow-up handles
-grouped/chained control access and distinguishes malformed special-name recovery from a genuine
-top-level semicolon chain. Local build, tests, lint, formatting, reference regeneration, and
-both-profile baseline comparisons pass. The fix is pushed; see PR #31 for the current CI state.
-Independent reviewer follow-up is pending. Do not start another milestone.
+PR #31, lexer fidelity, merged to main at `f527712a437c61e34ce94635745bafc254e88314`. Its
+decision, probes, and verification are recorded in [ADR 0026](adr/0026-lexer-fidelity.md) and
+[the probe report](research/lexer-fidelity-probes/README.md); the former review-pending status is
+historical.
+
+The current owner-approved milestone is Round-family overload classification from that merge SHA.
+It covers only `Round`, `RoundDown`, and `RoundUp`: valid table calls retain unsupported evaluation
+with reference-compatible static result types, while invalid table/scalar combinations report
+reference-backed diagnostics. Table evaluation and other math functions are excluded. Both-profile
+reference probes were committed before implementation in `7b883d2`, `5446f9d`, `06ca4ed`, and
+`d171085`;
+probe provenance and upstream rules are in
+[the research note](research/round-overload-probes.md); baseline comparisons and focused evidence
+are in [the before/after report](research/round-overload-before-after.md). The implementation and
+focused tests are in progress on `round-overload-classification`.
 
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see
@@ -335,8 +340,9 @@ owner's behalf by documentation PRs; the owner may update the labels separately.
 
 ## Next
 
-Complete final-head CI and independent review for lexer fidelity, then wait for owner acceptance.
-Do not start a different milestone.
+Complete all required checks and both-profile baseline comparisons for Round-family overload
+classification, open its draft PR, verify final-head CI, and stop for separate independent review.
+Do not merge or start another milestone.
 
 ## Merged milestone: scalar Abs / Int / Trunc (PR #27)
 

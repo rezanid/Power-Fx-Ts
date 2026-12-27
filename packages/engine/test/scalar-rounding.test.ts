@@ -8,13 +8,46 @@ import {
   type NumericValue,
 } from "@powerfx-ts/interpreter";
 import { Engine } from "../src/index.js";
-import { loadRows, replayRows, renderValue } from "./reference-probe.js";
+import { loadRows, replayRows, renderType, renderValue } from "./reference-probe.js";
 
 const names = ["Round", "RoundDown", "RoundUp"] as const;
 
 describe.each(["float", "decimal"] as const)("scalar rounding (%s)", (mode) => {
   const engine = new Engine({ numberMode: mode });
   replayRows(engine, loadRows(`scalar-rounding.${mode}.tsv`));
+  const overloadRows = loadRows(`round-overload-probe.${mode}.tsv`);
+  replayRows(
+    engine,
+    overloadRows.filter((row) => row.type !== "" && !row.type.startsWith("Table")),
+  );
+
+  for (const row of overloadRows.filter((candidate) => candidate.type.startsWith("Table"))) {
+    it(`keeps valid table overload unsupported: ${row.expr}`, async () => {
+      const checked = engine.check(row.expr);
+      expect(checked.diagnostics).toEqual([]);
+      expect(checked.ok).toBe(false);
+      expect(renderType(checked.type)).toBe(row.type);
+      expect(
+        checked.unsupported.some((item) => /^Round(?:Down|Up)? table overload$/.test(item.feature)),
+      ).toBe(true);
+      expect(await engine.evaluate(row.expr)).toMatchObject({ kind: "unsupported" });
+    });
+  }
+
+  for (const row of overloadRows.filter((candidate) => candidate.result.startsWith("ERRORS:"))) {
+    it(`keeps invalid overload diagnostics: ${row.expr}`, async () => {
+      const checked = engine.check(row.expr);
+      const actual = checked.diagnostics.map(
+        (diagnostic) =>
+          `Error ${diagnostic.span.start}-${diagnostic.span.end}: ${diagnostic.message}`,
+      );
+      for (const expected of row.result.slice("ERRORS:".length).split("|")) {
+        expect(actual, `missing pinned diagnostic: ${expected}`).toContain(expected);
+      }
+      expect(checked.unsupported).toEqual([]);
+      expect(await engine.evaluate(row.expr)).toMatchObject({ kind: "invalid" });
+    });
+  }
 
   it("requires two arguments and binds explicit operand and Float precision coercions", () => {
     for (const name of names) {
