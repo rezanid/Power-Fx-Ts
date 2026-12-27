@@ -1,8 +1,13 @@
-# Next milestone: editor-neutral diagnostics and signature help
+# Next milestone: lexer fidelity
 
-The owner selected this slice after merging IfError (PR #29), from baseline
-`f357dd13b54b85a9188a74d0b6f489f99c153b12`. Scope and limits are in
-[the milestone spec](0025-editor-authoring-milestone-spec.md) and
-[ADR 0025](../adr/0025-editor-authoring.md). Independent review and owner acceptance are pending.
+Owner-approved from baseline `d6ca54240589f191c9d41d3af0761eb88e190533`; implementation is paused
+for an owner decision on Unicode-category version skew found in the pre-implementation reference
+sweep. Evidence is in [the reference probes](../research/lexer-fidelity-probes/README.md).
 
-Completion, hover, Monaco, LSP, PCF, worker transport, caching and evaluation changes are excluded.
+Scope is limited to dedicated Self/Parent syntax and hostless diagnostics, identifier boundaries
+including format-character continuation, and preservation of quoted identifiers and case
+sensitivity. Host controls, new functions, general grammar changes, and the separate audit cases
+`Sum()`, `Round([1.2], {a:1})`, and malformed syntax after unsupported interpolation are excluded.
+
+Do not implement a runtime-specific exception table, generated Unicode classifier, or intentional
+compatibility deviation until the category-handling choice is approved.

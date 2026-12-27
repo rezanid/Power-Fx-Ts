@@ -12,6 +12,13 @@ informed by corpus behavior and `BaseRunner.cs`. The test-suite reader (`package
 `profile.ts`, `runner.ts`) is an original implementation of the upstream `.txt` format and applicability
 rules, informed by `TestRunner.cs` and `BaseRunner.cs`.
 
+`docs/research/lexer-fidelity-probes/` contains pinned-reference hostless diagnostics for
+Self/Parent token and identifier usage plus a compressed classification sweep of all BMP UTF-16
+code units. The `identifier-char-probe` harness mode reflects the pinned `TexlLexer` start/part
+methods; the observed category assignments depend on .NET 10.0.14 `CharUnicodeInfo`. The comparison
+script records differences from the captured Node Unicode 15.1 property tables. No upstream code or
+test text is copied.
+
 Authoring parameter names for `Round` and `IfError` in
 `packages/core/src/functions/signature.ts` follow pinned `Texl/Builtins/Round.cs`,
 `Texl/Builtins/IfError.cs`, and `src/strings/PowerFxResources.en-US.resx` (MIT,

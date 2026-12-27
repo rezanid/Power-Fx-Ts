@@ -1,6 +1,6 @@
 # ADR 0025: Editor-neutral diagnostics and signature help
 
-Status: owner-selected scope; implementation pending independent review.
+Status: implemented and merged in PR #30 at `d6ca54240589f191c9d41d3af0761eb88e190533`.
 Baseline: `f357dd13b54b85a9188a74d0b6f489f99c153b12`.
 Upstream: `df4ceba5e08220db670c25afead342ce699c50b5`.
 

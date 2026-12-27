@@ -1,0 +1,24 @@
+With({Self:1}, Self)
+With({'Self':1}, Self)
+With({'Self':1}, 'Self')
+With({Parent:1}, Parent)
+With({'Parent':1}, Parent)
+With({'Parent':1}, 'Parent')
+Self
+Parent
+self
+SELF
+Parent.Value
+With({'Self':1}, ThisRecord.Self)
+With({'Self':1}, ThisRecord.'Self')
+With({x:{'Parent':1}}, x.Parent)
+With({x:{'Parent':1}}, x.'Parent')
+With({'𐐀':1}, 𐐀)
+With({'𐐀':1}, '𐐀')
+With({𐐀:1}, 1)
+With({a‌b:1}, a‌b)
+With({'a‌b':1}, 'a‌b')
+With({Ⅻ:1}, Ⅻ)
+With({'SELF':1}, SELF)
+With({'self':1}, self)
+With({'self':1}, Self)

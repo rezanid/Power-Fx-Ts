@@ -1,0 +1,48 @@
+With({Self:1}, Self)
+   => Error 6-10: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 6-10: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 6-10: Expected colon. We expect a colon (:) at this point in the formula.|Error 10-11: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 10-11: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 10-11: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({'Self':1}, Self)
+   => Error 17-21: Name isn't valid. This identifier isn't recognized.
+With({'Self':1}, 'Self')
+   => OK
+With({Parent:1}, Parent)
+   => Error 6-12: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 6-12: Unexpected characters. The formula contains 'Parent' where 'Colon' is expected.|Error 6-12: Expected colon. We expect a colon (:) at this point in the formula.|Error 12-13: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 12-13: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 12-13: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({'Parent':1}, Parent)
+   => Error 19-25: Name isn't valid. This identifier isn't recognized.
+With({'Parent':1}, 'Parent')
+   => OK
+Self
+   => Error 0-4: Name isn't valid. This identifier isn't recognized.
+Parent
+   => Error 0-6: Name isn't valid. This identifier isn't recognized.
+self
+   => Error 0-4: Name isn't valid. 'self' isn't recognized.
+SELF
+   => Error 0-4: Name isn't valid. 'SELF' isn't recognized.
+Parent.Value
+   => Error 0-6: Name isn't valid. This identifier isn't recognized.|Error 6-12: The '.' operator cannot be used on Error values.
+With({'Self':1}, ThisRecord.Self)
+   => Error 28-32: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 28-32: Unexpected characters. The formula contains 'Self' where 'ParenClose' is expected.|Error 28-32: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 27-28: Name isn't valid. '_' isn't recognized.
+With({'Self':1}, ThisRecord.'Self')
+   => OK
+With({x:{'Parent':1}}, x.Parent)
+   => Error 25-31: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 25-31: Unexpected characters. The formula contains 'Parent' where 'ParenClose' is expected.|Error 25-31: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 24-25: Name isn't valid. '_' isn't recognized.
+With({x:{'Parent':1}}, x.'Parent')
+   => OK
+With({'𐐀':1}, 𐐀)
+   => Error 15-17: Unexpected character 'U+00010400' at position '15' in the formula.
+With({'𐐀':1}, '𐐀')
+   => OK
+With({𐐀:1}, 1)
+   => Error 6-8: Unexpected characters. The formula contains 'Error' where 'Ident' is expected.|Error 6-8: Unexpected characters. The formula contains 'Error' where 'Colon' is expected.|Error 6-8: Expected colon. We expect a colon (:) at this point in the formula.|Error 8-9: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 8-9: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 8-9: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({a‌b:1}, a‌b)
+   => OK
+With({'a‌b':1}, 'a‌b')
+   => OK
+With({Ⅻ:1}, Ⅻ)
+   => OK
+With({'SELF':1}, SELF)
+   => OK
+With({'self':1}, self)
+   => OK
+With({'self':1}, Self)
+   => Error 17-21: Name isn't valid. This identifier isn't recognized.

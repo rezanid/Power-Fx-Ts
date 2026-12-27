@@ -1,18 +1,16 @@
 # Agent handoff: current state
 
-Editor-neutral diagnostics and signature help is the owner-selected milestone, implemented from
-merged PR #29 at `f357dd13b54b85a9188a74d0b6f489f99c153b12`. Scope, API and limitations:
-[`next.md`](milestones/next.md), [spec](milestones/0025-editor-authoring-milestone-spec.md) and
-[ADR 0025](adr/0025-editor-authoring.md). Independent review and owner acceptance are pending.
+Editor-neutral diagnostics and signature help was implemented in PR #30 and merged to main at
+`d6ca54240589f191c9d41d3af0761eb88e190533`. Its decision and implementation are recorded in
+[ADR 0025](adr/0025-editor-authoring.md); the merge state supersedes earlier pending-review text.
 The async schema-only diagnostics operation delegates to `Engine.check`; signature help supports
-`Round` and `IfError` using core syntax/tokens and shared metadata. It does not evaluate formulas.
-Review fixes after head `2442e79f33ba77b2e42481043da6dd0c95750d5d` make delimiter recovery follow
-parser boundaries and remove the argument-spread limit for wide calls. Full local build, 2,568
-tests, lint and formatting passed. Both compatibility profiles have byte-identical per-case
-verdicts against both that reviewed head and the merged baseline, including the existing `Text()`
-failure; see [comparison](research/editor-authoring-before-after.md). Final PR head and CI must be
-checked on GitHub, not inferred from these local checks. Follow-up review and owner acceptance
-remain pending.
+`Round` and `IfError` without evaluating formulas. Per-case evidence is in
+[the comparison](research/editor-authoring-before-after.md).
+
+The current owner-approved milestone is lexer fidelity from that merge SHA. Before implementation,
+the pinned .NET 10.0.14 reference sweep and Node Unicode 15.1 comparison found category differences
+that require an owner decision. Probe evidence and the pause condition are in
+[`next.md`](milestones/next.md) and [the probe report](research/lexer-fidelity-probes/README.md).
 
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see
@@ -331,9 +329,8 @@ owner's behalf by documentation PRs; the owner may update the labels separately.
 
 ## Next
 
-Editor-neutral diagnostics and signature help is the current owner-selected milestone. Do not start
-another milestone before independent review and owner acceptance; other candidates in
-`docs/research/powerfx-coverage-inventory.md` remain proposals.
+Lexer fidelity is paused pending the Unicode-category decision recorded in `docs/milestones/next.md`.
+Do not start a different milestone.
 
 ## Merged milestone: scalar Abs / Int / Trunc (PR #27)
 

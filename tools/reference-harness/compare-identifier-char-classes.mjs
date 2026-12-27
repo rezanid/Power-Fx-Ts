@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const referencePath = fileURLToPath(
+  new URL("../../docs/research/lexer-fidelity-probes/identifier-char-classes.tsv", import.meta.url),
+);
+const lines = readFileSync(referencePath, "utf8").trimEnd().split(/\r?\n/);
+const reference = {
+  start: Array.from({ length: 0x10000 }, () => false),
+  part: Array.from({ length: 0x10000 }, () => false),
+};
+
+for (const line of lines) {
+  const [kind, ranges] = line.split("\t");
+  if (kind !== "start" && kind !== "part") continue;
+  for (const range of ranges.split(",")) {
+    const [first, last] = range.split("-").map((hex) => Number.parseInt(hex, 16));
+    for (let codeUnit = first; codeUnit <= (last ?? first); codeUnit++) {
+      reference[kind][codeUnit] = true;
+    }
+  }
+}
+
+const current = {
+  start: /^[\p{L}\p{Nl}_]$/u,
+  part: /^[\p{L}\p{Nl}\p{Nd}\p{Mn}\p{Mc}\p{Pc}_]$/u,
+};
+const withFormatContinuation = {
+  start: current.start,
+  part: /^[\p{L}\p{Nl}\p{Nd}\p{Mn}\p{Mc}\p{Pc}\p{Cf}_]$/u,
+};
+
+function mismatches(kind, classifier) {
+  const result = [];
+  for (let codeUnit = 0; codeUnit <= 0xffff; codeUnit++) {
+    const expected = reference[kind][codeUnit] && !(kind === "start" && codeUnit === 0x27);
+    const actual = classifier.test(String.fromCharCode(codeUnit));
+    if (expected !== actual) {
+      result.push({ codeUnit, expected, actual });
+    }
+  }
+  return result;
+}
+
+console.log(
+  `Node ${process.version}; V8 ${process.versions.v8}; Unicode ${process.versions.unicode}`,
+);
+for (const [name, classifiers] of Object.entries({ current, withFormatContinuation })) {
+  for (const kind of ["start", "part"]) {
+    const differences = mismatches(kind, classifiers[kind]);
+    console.log(`${name}.${kind}: ${differences.length} BMP mismatches`);
+    if (differences.length > 0) {
+      console.log(
+        differences
+          .map(
+            ({ codeUnit, expected, actual }) =>
+              `U+${codeUnit.toString(16).padStart(4, "0")} reference=${expected} JavaScript=${actual}`,
+          )
+          .join("\n"),
+      );
+    }
+  }
+}
+
+for (const [name, units] of [
+  ["high surrogate alone", [0xd801]],
+  ["low surrogate alone", [0xdc00]],
+  ["U+10400 pair", [0xd801, 0xdc00]],
+]) {
+  console.log(
+    `${name}: ${units.map((unit) => `U+${unit.toString(16).padStart(4, "0")}`).join(" ")}; ` +
+      `per-unit start/part=${units.map((unit) => `${current.start.test(String.fromCharCode(unit))}/${current.part.test(String.fromCharCode(unit))}`).join(",")}`,
+  );
+}
