@@ -35,9 +35,12 @@ continuation mismatches are format characters (Cf), including U+200C; adding Cf 
 does not resolve the Unicode-version differences. The existing code-point scanner also accepts
 supplementary letters such as U+10400 as bare identifiers, unlike the UTF-16 code-unit reference.
 
-This version skew blocks choosing an exact general classifier: native JavaScript properties cannot
-match this reference runtime for all BMP values. No runtime-specific exceptions, generated Unicode
-table, or deliberate compatibility deviation has been selected.
+Native JavaScript properties cannot match this reference runtime for all BMP values. The approved
+implementation uses compact generated UTF-16 code-unit ranges in
+`packages/core/src/lexer/identifier-char-data.ts`, derived from the captured reference output. The
+upstream source pin alone does not pin Unicode data; these ranges are specifically from .NET
+10.0.14 and any refresh must be explicitly reviewed. The exhaustive generated-table and native
+JavaScript comparisons are recorded in `classifier-comparison.txt`.
 
 ## Formula probes
 
@@ -53,8 +56,10 @@ such as `With({'Self':1}, 'Self')` and `With({'𐐀':1}, '𐐀')` pass. A field 
 accessed as a quoted member (`ThisRecord.'Self'`, `x.'Parent'`); an unquoted dotted member is not
 silently treated as an ordinary identifier. `self` and `SELF` are ordinary case-sensitive names.
 In the hostless reference engine, standalone Self/Parent and their dotted roots are invalid because
-there is no current-control resolver. Valid control-host use remains outside this engine profile
-and is not implemented here.
+there is no current-control resolver. The TypeScript engine preserves that exact invalid-identifier
+diagnostic for standalone uses. Syntactically complete dotted access rooted at Self/Parent is
+classified as explicitly unsupported because it requires host-control resolution; malformed
+members remain invalid syntax. Control hosts themselves are outside this engine profile.
 
 To regenerate the reference data, use the pinned checkout and:
 
@@ -62,7 +67,8 @@ To regenerate the reference data, use the pinned checkout and:
 dotnet run --project tools/reference-harness -p:EnableSourceControlManagerQueries=false -- identifier-char-probe > docs/research/lexer-fidelity-probes/identifier-char-classes.tsv
 dotnet run --project tools/reference-harness -p:EnableSourceControlManagerQueries=false -- check float docs/research/lexer-fidelity-probes/inputs.txt > docs/research/lexer-fidelity-probes/reference-v1-float.tsv
 dotnet run --project tools/reference-harness -p:EnableSourceControlManagerQueries=false -- check decimal docs/research/lexer-fidelity-probes/inputs.txt > docs/research/lexer-fidelity-probes/reference-v1-decimal.tsv
-node tools/reference-harness/compare-identifier-char-classes.mjs
+node tools/reference-harness/generate-identifier-char-data.mjs
+node tools/reference-harness/compare-identifier-char-classes.mjs > docs/research/lexer-fidelity-probes/classifier-comparison.txt
 ```
 
 The SourceLink property is required in this checkout because the reference is a partial clone whose

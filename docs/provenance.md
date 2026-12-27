@@ -16,8 +16,10 @@ rules, informed by `TestRunner.cs` and `BaseRunner.cs`.
 Self/Parent token and identifier usage plus a compressed classification sweep of all BMP UTF-16
 code units. The `identifier-char-probe` harness mode reflects the pinned `TexlLexer` start/part
 methods; the observed category assignments depend on .NET 10.0.14 `CharUnicodeInfo`. The comparison
-script records differences from the captured Node Unicode 15.1 property tables. No upstream code or
-test text is copied.
+script records differences from the captured Node Unicode 15.1 property tables and verifies the
+generated TypeScript range data against all reference code units. The generator and runtime
+provenance are checked in alongside the table. The upstream source pin alone does not pin Unicode
+data, so refreshing the table requires explicit review. No upstream code or test text is copied.
 
 Authoring parameter names for `Round` and `IfError` in
 `packages/core/src/functions/signature.ts` follow pinned `Texl/Builtins/Round.cs`,

@@ -1,3 +1,6 @@
+/Users/reza/.nuget/packages/microsoft.sourcelink.common/1.0.0/build/Microsoft.SourceLink.Common.targets(52,5): warning : Source control information is not available - the generated source link is empty. [/Users/reza/Code/copilot-worktrees/Power-Fx-Ts/rezanid-solid-tribble/upstream/Power-Fx/src/libraries/Microsoft.PowerFx.Transport.Attributes/Microsoft.PowerFx.Transport.Attributes.csproj]
+/Users/reza/.nuget/packages/microsoft.sourcelink.common/1.0.0/build/Microsoft.SourceLink.Common.targets(52,5): warning : Source control information is not available - the generated source link is empty. [/Users/reza/Code/copilot-worktrees/Power-Fx-Ts/rezanid-solid-tribble/upstream/Power-Fx/src/libraries/Microsoft.PowerFx.Core/Microsoft.PowerFx.Core.csproj]
+/Users/reza/.nuget/packages/microsoft.sourcelink.common/1.0.0/build/Microsoft.SourceLink.Common.targets(52,5): warning : Source control information is not available - the generated source link is empty. [/Users/reza/Code/copilot-worktrees/Power-Fx-Ts/rezanid-solid-tribble/upstream/Power-Fx/src/libraries/Microsoft.PowerFx.Interpreter/Microsoft.PowerFx.Interpreter.csproj]
 With({Self:1}, Self)
    => Error 6-10: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 6-10: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 6-10: Expected colon. We expect a colon (:) at this point in the formula.|Error 10-11: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 10-11: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 10-11: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
 With({'Self':1}, Self)
@@ -46,3 +49,11 @@ With({'self':1}, self)
    => OK
 With({'self':1}, Self)
    => Error 17-21: Name isn't valid. This identifier isn't recognized.
+Self.Width
+   => Error 0-4: Name isn't valid. This identifier isn't recognized.|Error 4-10: The '.' operator cannot be used on Error values.
+Parent.Width
+   => Error 0-6: Name isn't valid. This identifier isn't recognized.|Error 6-12: The '.' operator cannot be used on Error values.
+Self.
+   => Error 5-5: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 0-4: Name isn't valid. This identifier isn't recognized.|Error 4-5: The '.' operator cannot be used on Error values.
+Self.1
+   => Error 4-6: Expected operator. We expect an operator such as +, *, or & at this point in the formula.|Error 6-6: Expected an operand. The formula or expression expects a valid operand. For example, you can add the operand '2' to the expression ' 1 +_' so that the result is '3'. Or, you can add the operand "there" to the expression '"Hi "& _ ' so that the result is 'Hi there'.|Error 0-4: Name isn't valid. This identifier isn't recognized.

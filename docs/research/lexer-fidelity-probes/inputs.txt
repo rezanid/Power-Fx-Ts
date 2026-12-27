@@ -22,3 +22,7 @@ With({Ⅻ:1}, Ⅻ)
 With({'SELF':1}, SELF)
 With({'self':1}, self)
 With({'self':1}, Self)
+Self.Width
+Parent.Width
+Self.
+Self.1
