@@ -1,7 +1,7 @@
 # Current milestone: lexer fidelity
 
 Owner-approved from baseline `d6ca54240589f191c9d41d3af0761eb88e190533`; review findings are
-addressed on the current branch, with final-head CI and reviewer follow-up pending. The
+addressed on the current branch and final-head CI passes. Reviewer follow-up is pending. The
 Unicode-category choice and implementation boundaries are recorded in [ADR 0026](../adr/0026-lexer-fidelity.md),
 with reference evidence in [the probes](../research/lexer-fidelity-probes/README.md).
 
