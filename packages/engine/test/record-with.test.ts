@@ -171,6 +171,62 @@ describe("record literals", () => {
       );
     }
   });
+
+  it.each(["float", "decimal"] as const)(
+    "classifies grouped control access and malformed recovery in %s mode",
+    async (numberMode) => {
+      const profileEngine = new Engine({ numberMode });
+      for (const [formula, feature] of [
+        ["(Self).Width", "Self control access"],
+        ["(((Self))).Width", "Self control access"],
+        ["((Self).Width).Height", "Self control access"],
+        ["(Parent).Value", "Parent control access"],
+        ["(((Parent))).Value", "Parent control access"],
+        ["((Parent).Value).Name", "Parent control access"],
+      ]) {
+        const checked = profileEngine.check(formula);
+        expect(checked.diagnostics, `${numberMode}: ${formula}`).toEqual([]);
+        expect(
+          checked.unsupported.map((item) => item.feature),
+          `${numberMode}: ${formula}`,
+        ).toEqual([feature]);
+        expect((await profileEngine.evaluate(formula)).kind, `${numberMode}: ${formula}`).toBe(
+          "unsupported",
+        );
+      }
+
+      for (const formula of [
+        "{Self:1}",
+        "{Parent:1}",
+        "With({Self:1}, Self)",
+        "With({Parent:1}, Parent)",
+        "record.Self",
+        "record.Parent",
+        "Self.",
+        "Parent.",
+        "((Self)).",
+        "((Parent)).",
+        "Self.1",
+        "Parent.1",
+      ]) {
+        const checked = profileEngine.check(formula);
+        expect(checked.diagnostics.length, `${numberMode}: ${formula}`).toBeGreaterThan(0);
+        expect(checked.unsupported, `${numberMode}: ${formula}`).toEqual([]);
+        expect((await profileEngine.evaluate(formula)).kind, `${numberMode}: ${formula}`).toBe(
+          "invalid",
+        );
+      }
+
+      const chainingEngine = new Engine({ numberMode, parse: { allowChaining: true } });
+      const malformedChain = chainingEngine.check("1; +");
+      expect(malformedChain.diagnostics.length).toBeGreaterThan(0);
+      expect(malformedChain.unsupported.map((item) => item.feature)).toEqual([
+        "Expression chaining",
+      ]);
+      expect((await chainingEngine.evaluate("1; +")).kind).toBe("invalid");
+      expect((await chainingEngine.evaluate("1;2")).kind).toBe("unsupported");
+    },
+  );
 });
 
 describe("With", () => {

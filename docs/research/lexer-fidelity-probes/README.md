@@ -61,6 +61,17 @@ diagnostic for standalone uses. Syntactically complete dotted access rooted at S
 classified as explicitly unsupported because it requires host-control resolution; malformed
 members remain invalid syntax. Control hosts themselves are outside this engine profile.
 
+The follow-up probes also cover grouped and chained accesses
+`(Self).Width`, `(Parent).Value`, `(((Self))).Width`, `(((Parent))).Value`,
+`((Self).Width).Height`, and `((Parent).Value).Name`, plus malformed grouped members and unquoted
+field/member forms. `check` gives the same hostless diagnostics in float and decimal modes: a
+complete grouped access is parsed as member access, then reports an unrecognized control identifier
+and member access on an error value in the reference. The TypeScript engine therefore keeps the
+complete forms explicitly unsupported for missing host-control context, while incomplete members
+and malformed fields/members stay invalid and do not synthesize an expression-chaining feature.
+With the parser's chaining option enabled, a real semicolon chain remains unsupported even when
+another syntax diagnostic is present.
+
 To regenerate the reference data, use the pinned checkout and:
 
 ```sh

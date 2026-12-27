@@ -42,6 +42,64 @@ describe("schema-only diagnostics", () => {
     expect(unsupported.unsupported.length).toBeGreaterThan(0);
     expect(unsupported.ok).toBe(false);
   });
+
+  it.each(["float", "decimal"] as const)(
+    "reports grouped Self/Parent access and malformed special syntax in %s mode",
+    async (numberMode) => {
+      const options = { numberMode, parse: { allowChaining: true } };
+      const engine = new Engine(options);
+      const service = new PowerFxLanguageService(options);
+      const checkThroughService = async (text: string) => {
+        const checked = engine.check(text);
+        const result = await service.diagnostics({ document: document(text) });
+        expect(result).toEqual({
+          documentId: "formula",
+          documentVersion: 7,
+          diagnostics: checked.diagnostics,
+          unsupported: checked.unsupported,
+          ok: checked.ok,
+        });
+        return result;
+      };
+      const grouped = [
+        ["(Self).Width", "Self control access"],
+        ["(((Self))).Width", "Self control access"],
+        ["((Self).Width).Height", "Self control access"],
+        ["(Parent).Value", "Parent control access"],
+        ["(((Parent))).Value", "Parent control access"],
+        ["((Parent).Value).Name", "Parent control access"],
+      ];
+      for (const [text, feature] of grouped) {
+        const result = await checkThroughService(text);
+        expect(result.diagnostics, `${numberMode}: ${text}`).toEqual([]);
+        expect(
+          result.unsupported.map((item) => item.feature),
+          `${numberMode}: ${text}`,
+        ).toEqual([feature]);
+        expect(result.ok, `${numberMode}: ${text}`).toBe(false);
+      }
+
+      for (const text of [
+        "{Self:1}",
+        "{Parent:1}",
+        "With({Self:1}, Self)",
+        "With({Parent:1}, Parent)",
+        "record.Self",
+        "record.Parent",
+        "((Self)).",
+        "((Parent)).",
+      ]) {
+        const result = await checkThroughService(text);
+        expect(result.diagnostics.length, `${numberMode}: ${text}`).toBeGreaterThan(0);
+        expect(result.unsupported, `${numberMode}: ${text}`).toEqual([]);
+        expect(result.ok, `${numberMode}: ${text}`).toBe(false);
+      }
+
+      const chain = await checkThroughService("1; +");
+      expect(chain.diagnostics.length).toBeGreaterThan(0);
+      expect(chain.unsupported.map((item) => item.feature)).toEqual(["Expression chaining"]);
+    },
+  );
 });
 
 describe("signature help", () => {

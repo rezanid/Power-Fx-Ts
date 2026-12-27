@@ -220,6 +220,7 @@ function isSystemErrorType(type: FormulaType): boolean {
 
 function controlReferenceRoot(node: ExpressionNode): "Self" | "Parent" | undefined {
   if (node.kind === "Self" || node.kind === "Parent") return node.kind;
+  if (node.kind === "Group") return controlReferenceRoot(node.expression);
   return node.kind === "DottedName" ? controlReferenceRoot(node.left) : undefined;
 }
 

@@ -57,3 +57,31 @@ Self.
    => Error 5-5: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 0-4: Name isn't valid. This identifier isn't recognized.|Error 4-5: The '.' operator cannot be used on Error values.
 Self.1
    => Error 4-6: Expected operator. We expect an operator such as +, *, or & at this point in the formula.|Error 6-6: Expected an operand. The formula or expression expects a valid operand. For example, you can add the operand '2' to the expression ' 1 +_' so that the result is '3'. Or, you can add the operand "there" to the expression '"Hi "& _ ' so that the result is 'Hi there'.|Error 0-4: Name isn't valid. This identifier isn't recognized.
+(Self).Width
+   => Error 1-5: Name isn't valid. This identifier isn't recognized.|Error 6-12: The '.' operator cannot be used on Error values.
+(Parent).Value
+   => Error 1-7: Name isn't valid. This identifier isn't recognized.|Error 8-14: The '.' operator cannot be used on Error values.
+(((Self))).Width
+   => Error 3-7: Name isn't valid. This identifier isn't recognized.|Error 10-16: The '.' operator cannot be used on Error values.
+(((Parent))).Value
+   => Error 3-9: Name isn't valid. This identifier isn't recognized.|Error 12-18: The '.' operator cannot be used on Error values.
+((Self).Width).Height
+   => Error 2-6: Name isn't valid. This identifier isn't recognized.|Error 7-13: The '.' operator cannot be used on Error values.|Error 14-21: The '.' operator cannot be used on Error values.
+((Parent).Value).Name
+   => Error 2-8: Name isn't valid. This identifier isn't recognized.|Error 9-15: The '.' operator cannot be used on Error values.|Error 16-21: The '.' operator cannot be used on Error values.
+(Self).
+   => Error 7-7: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 1-5: Name isn't valid. This identifier isn't recognized.|Error 6-7: The '.' operator cannot be used on Error values.
+(Parent).
+   => Error 9-9: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 1-7: Name isn't valid. This identifier isn't recognized.|Error 8-9: The '.' operator cannot be used on Error values.
+((Self)).
+   => Error 9-9: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 2-6: Name isn't valid. This identifier isn't recognized.|Error 8-9: The '.' operator cannot be used on Error values.
+((Parent)).
+   => Error 11-11: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 2-8: Name isn't valid. This identifier isn't recognized.|Error 10-11: The '.' operator cannot be used on Error values.
+{Self:1}
+   => Error 1-5: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 1-5: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 1-5: Expected colon. We expect a colon (:) at this point in the formula.|Error 5-6: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 5-6: Unexpected characters. Characters are used in the formula in an unexpected way.
+{Parent:1}
+   => Error 1-7: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 1-7: Unexpected characters. The formula contains 'Parent' where 'Colon' is expected.|Error 1-7: Expected colon. We expect a colon (:) at this point in the formula.|Error 7-8: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 7-8: Unexpected characters. Characters are used in the formula in an unexpected way.
+record.Self
+   => Error 7-11: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 7-11: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 0-6: Name isn't valid. 'record' isn't recognized.|Error 6-7: The '.' operator cannot be used on Error values.
+record.Parent
+   => Error 7-13: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 7-13: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 0-6: Name isn't valid. 'record' isn't recognized.|Error 6-7: The '.' operator cannot be used on Error values.

@@ -139,6 +139,7 @@ class Parser {
   private i = 0;
   private depth = 0;
   private aborted = false;
+  private sawSpecialIdentifierInMemberPosition = false;
   private readonly maxDepth: number;
   private readonly allowChaining: boolean;
 
@@ -186,7 +187,8 @@ class Parser {
       this.report(DiagnosticCodes.BadToken, this.cur.span);
     }
     while (!this.at("Eof")) leftovers.push(this.next());
-    if (leftovers.length > 0) {
+    // A rejected Self/Parent field or member is parser recovery, not an expression chain.
+    if (leftovers.length > 0 && !this.sawSpecialIdentifierInMemberPosition) {
       const err: ErrorNode = {
         kind: "Error",
         tokens: leftovers,
@@ -335,6 +337,9 @@ class Parser {
         quoted: t.text.startsWith("'"),
         span: t.span,
       };
+    }
+    if (t.kind === "Self" || t.kind === "Parent") {
+      this.sawSpecialIdentifierInMemberPosition = true;
     }
     this.report(DiagnosticCodes.ExpectedToken, t.span, [
       upstreamKindName(t.kind),

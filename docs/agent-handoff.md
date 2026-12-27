@@ -12,8 +12,9 @@ syntax, hostless diagnostics, explicitly unsupported host-dependent dotted acces
 reference-derived UTF-16 BMP identifier classifier are implemented in the current branch. The
 generated table, exhaustive comparison, runtime provenance, and explicit refresh policy are
 recorded in [ADR 0026](adr/0026-lexer-fidelity.md) and
-[the probe report](research/lexer-fidelity-probes/README.md). Final-head CI passes; independent
-review remains required. Do not start another milestone.
+[the probe report](research/lexer-fidelity-probes/README.md). The review follow-up handles
+grouped/chained control access and malformed special-name recovery. Final-head CI and reviewer
+follow-up are pending; do not start another milestone.
 
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see

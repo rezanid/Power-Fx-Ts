@@ -26,3 +26,17 @@ Self.Width
 Parent.Width
 Self.
 Self.1
+(Self).Width
+(Parent).Value
+(((Self))).Width
+(((Parent))).Value
+((Self).Width).Height
+((Parent).Value).Name
+(Self).
+(Parent).
+((Self)).
+((Parent)).
+{Self:1}
+{Parent:1}
+record.Self
+record.Parent
