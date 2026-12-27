@@ -31,3 +31,27 @@ Verification on the candidate: `pnpm build`, `pnpm test` (2,766 tests), `pnpm li
 `pnpm format:check`, and both compatibility profiles passed with the unchanged known failure.
 All 93 reference rows regenerate exactly in both profiles. Reference commands and source rules are
 recorded in [`round-overload-probes.md`](round-overload-probes.md).
+
+## Nested diagnostic recovery follow-up
+
+The additional reference set covers 12 nested and enclosing expressions in both profiles, with
+complete `Critical`/`Severe` severity, half-open spans, and messages. The specified
+`If(true,Round([1],{a:1}),0)` and equivalent `RoundDown`/`RoundUp` forms produce exactly the three
+Round-family diagnostics, with no `If` diagnostic. Nested `If` and scalar enclosing expressions
+retain those same diagnostics. A valid table result in the other `If` branch still produces the
+reference `Argument type mismatch`; valid table/table results remain diagnostic-free.
+
+The binder now retains the Round-family signature's recovered scalar result type after an invalid
+table call. This lets `If` infer the result from valid branches without turning the nested error
+into an `InvalidFunctionArguments` diagnostic. Diagnostics remain visible beside a typed
+unsupported table overload, while parser-skipped syntax and untyped unsupported bindings continue
+to suppress potentially misleading parent diagnostics; the existing `Parent.Width` path is covered
+as an untyped-unsupported regression. Engine evaluation remains `invalid` when compile diagnostics
+exist; valid nested table calls remain `unsupported`.
+
+The strict engine tests compare the complete reference diagnostic list, including mapped severity,
+span, message, order, and absence of extras. Language-service diagnostics are checked against
+`Engine.check` for the same Round-family cases in both profiles. `pnpm build`, `pnpm test`
+(2,771 tests), `pnpm lint`, and `pnpm format:check` pass. The nested reference fixtures regenerate
+from the pinned harness in both profiles. Comparing the 14,959 float and 16,173 decimal per-case
+verdicts against the pre-fix PR #32 reports found no transitions and no pass-to-non-pass changes.

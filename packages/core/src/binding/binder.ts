@@ -77,6 +77,8 @@ export interface BindResult {
    * as a compatibility verdict in either direction.
    */
   readonly unsupported: readonly UnsupportedFeature[];
+  /** True when a skipped binding result leaves parent diagnostics dependent on an unknown type. */
+  readonly hasUntypedUnsupported: boolean;
 }
 
 const ARITHMETIC: Readonly<Record<string, BoundBinaryOperator>> = {
@@ -198,6 +200,7 @@ export function bind(parsed: ParseResult, options: BindOptions = {}): BindResult
     type: root.type,
     diagnostics: binder.diagnostics,
     unsupported: binder.unsupported,
+    hasUntypedUnsupported: binder.hasUntypedUnsupported,
   };
 }
 
@@ -229,6 +232,7 @@ function controlReferenceRoot(node: ExpressionNode): "Self" | "Parent" | undefin
 class Binder {
   readonly diagnostics: Diagnostic[] = [];
   readonly unsupported: UnsupportedFeature[] = [];
+  private readonly untypedUnsupported = new Set<UnsupportedFeature>();
   /** Enclosing row scopes (`With`, `Filter`), innermost last. */
   private readonly scopes: Scope[] = [];
   private nextScopeId = 1;
@@ -239,6 +243,10 @@ class Binder {
     private readonly schema: Schema | undefined,
     private readonly numberMode: "float" | "decimal",
   ) {}
+
+  get hasUntypedUnsupported(): boolean {
+    return this.unsupported.some((feature) => this.untypedUnsupported.has(feature));
+  }
 
   private get defaultNumeric(): NumericKind {
     return this.numberMode === "decimal" ? "Decimal" : "Number";
@@ -301,7 +309,9 @@ class Binder {
     category: UnsupportedFeature["category"] = "construct",
     type: FormulaType = UnknownType,
   ): BoundNode {
-    this.unsupported.push({ category, feature, span });
+    const unsupportedFeature = { category, feature, span };
+    this.unsupported.push(unsupportedFeature);
+    if (type.kind === "Unknown") this.untypedUnsupported.add(unsupportedFeature);
     return this.recovered(span, type);
   }
 
@@ -404,7 +414,8 @@ class Binder {
           actual,
         ]);
       }
-      return this.invalid(node.span);
+      // Enclosing result expressions need the function's recovered scalar type, not Unknown.
+      return this.recovered(node.span, check.returnType);
     }
 
     if (nestedUnsupportedUnknowns.some(Boolean)) return this.recovered(node.span, UnknownType);

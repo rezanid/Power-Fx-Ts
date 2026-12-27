@@ -21,9 +21,10 @@ reference probes were committed before implementation in `7b883d2`, `5446f9d`, `
 probe provenance and upstream rules are in
 [the research note](research/round-overload-probes.md); baseline comparisons and focused evidence
 are in [the before/after report](research/round-overload-before-after.md). The implementation and
-focused tests are committed; draft PR #32 is open from `round-overload-classification`. Local
-checks and both-profile per-case comparisons pass. Verify CI on the final PR head, then stop for
-separate independent review.
+focused tests are committed; draft PR #32 is open from `round-overload-classification`. The
+nested-diagnostic recovery follow-up is implemented and documented. Local checks and both-profile
+per-case comparisons pass; verify CI on the pushed final PR head, then stop for separate independent
+review.
 
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see

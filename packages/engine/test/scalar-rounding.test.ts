@@ -8,14 +8,26 @@ import {
   type NumericValue,
 } from "@powerfx-ts/interpreter";
 import { Engine } from "../src/index.js";
-import { loadRows, replayRows, renderType, renderValue } from "./reference-probe.js";
+import {
+  loadDiagnosticRows,
+  loadRows,
+  replayRows,
+  renderType,
+  renderValue,
+} from "./reference-probe.js";
 
 const names = ["Round", "RoundDown", "RoundUp"] as const;
+
+function engineSeverity(referenceSeverity: string): "error" {
+  if (referenceSeverity === "Critical" || referenceSeverity === "Severe") return "error";
+  throw new Error(`Unexpected reference diagnostic severity: ${referenceSeverity}`);
+}
 
 describe.each(["float", "decimal"] as const)("scalar rounding (%s)", (mode) => {
   const engine = new Engine({ numberMode: mode });
   replayRows(engine, loadRows(`scalar-rounding.${mode}.tsv`));
   const overloadRows = loadRows(`round-overload-probe.${mode}.tsv`);
+  const nestedDiagnosticRows = loadDiagnosticRows(`round-overload-nested-diagnostics.${mode}.tsv`);
   replayRows(
     engine,
     overloadRows.filter((row) => row.type !== "" && !row.type.startsWith("Table")),
@@ -82,6 +94,48 @@ describe.each(["float", "decimal"] as const)("scalar rounding (%s)", (mode) => {
       }
       expect(await engine.evaluate(`${name}({x:1},0)`)).toMatchObject({ kind: "invalid" });
     }
+  });
+
+  it("recovers nested Round-family result types without changing reference diagnostics", async () => {
+    const numericType = mode === "float" ? "Number" : "Decimal";
+    expect(renderType(engine.check("Round([1],{a:1})").type)).toBe(numericType);
+
+    for (const row of nestedDiagnosticRows) {
+      const checked = engine.check(row.expr);
+      const expected = row.diagnostics.map((diagnostic) => ({
+        severity: engineSeverity(diagnostic.severity),
+        span: diagnostic.span,
+        message: diagnostic.message,
+      }));
+      const actual = checked.diagnostics.map(({ severity, span, message }) => ({
+        severity,
+        span,
+        message,
+      }));
+      expect(actual, row.expr).toEqual(expected);
+
+      if (row.diagnostics.length > 0) {
+        expect(await engine.evaluate(row.expr), row.expr).toMatchObject({ kind: "invalid" });
+      } else {
+        expect(renderType(checked.type), row.expr).toBe(row.type);
+        expect(checked.unsupported, row.expr).not.toEqual([]);
+        expect(await engine.evaluate(row.expr), row.expr).toMatchObject({ kind: "unsupported" });
+      }
+    }
+
+    for (const row of nestedDiagnosticRows.filter(
+      ({ expr }) =>
+        expr.includes("{a:1}") &&
+        !expr.includes("Round([2],0)") &&
+        !expr.includes("RoundDown([2],0)") &&
+        !expr.includes("RoundUp([2],0)"),
+    )) {
+      expect(renderType(engine.check(row.expr).type), row.expr).toBe(numericType);
+    }
+
+    const mixed = engine.check("If(true,Round([1],{a:1}),Round([2],0))");
+    expect(mixed.type.kind).toBe("Unknown");
+    expect(mixed.unsupported.map(({ feature }) => feature)).toContain("Round table overload");
   });
 
   it("preserves RoundDown and Trunc equality including signed zero at boundaries", async () => {

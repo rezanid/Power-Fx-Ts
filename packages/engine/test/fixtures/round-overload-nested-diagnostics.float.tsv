@@ -1,0 +1,12 @@
+If(true,Round([1],{a:1}),0)		Critical@8-13:The function 'Round' has some invalid arguments.|Severe@14-17:Invalid argument type (Table). Expecting a Number value instead.|Severe@18-23:Invalid argument type (Record). Expecting a Number value instead.
+If(true,RoundDown([1],{a:1}),0)		Critical@8-17:The function 'RoundDown' has some invalid arguments.|Severe@18-21:Invalid argument type (Table). Expecting a Number value instead.|Severe@22-27:Invalid argument type (Record). Expecting a Number value instead.
+If(true,RoundUp([1],{a:1}),0)		Critical@8-15:The function 'RoundUp' has some invalid arguments.|Severe@16-19:Invalid argument type (Table). Expecting a Number value instead.|Severe@20-25:Invalid argument type (Record). Expecting a Number value instead.
+If(true,If(true,Round([1],{a:1}),0),0)		Critical@16-21:The function 'Round' has some invalid arguments.|Severe@22-25:Invalid argument type (Table). Expecting a Number value instead.|Severe@26-31:Invalid argument type (Record). Expecting a Number value instead.
+If(true,Round([1],{a:1}),0)+true		Critical@8-13:The function 'Round' has some invalid arguments.|Severe@14-17:Invalid argument type (Table). Expecting a Number value instead.|Severe@18-23:Invalid argument type (Record). Expecting a Number value instead.
+If(true,Round([1],{a:1}),"text")		Critical@8-13:The function 'Round' has some invalid arguments.|Severe@14-17:Invalid argument type (Table). Expecting a Number value instead.|Severe@18-23:Invalid argument type (Record). Expecting a Number value instead.
+Round([1],{a:1})+true		Critical@0-5:The function 'Round' has some invalid arguments.|Severe@6-9:Invalid argument type (Table). Expecting a Number value instead.|Severe@10-15:Invalid argument type (Record). Expecting a Number value instead.
+If(true,Round([1],{a:1}),Round([2],0))		Critical@8-13:The function 'Round' has some invalid arguments.|Severe@14-17:Invalid argument type (Table). Expecting a Number value instead.|Severe@18-23:Invalid argument type (Record). Expecting a Number value instead.|Critical@0-38:Argument type mismatch. The types of all result arguments must agree with or be coercible to the first result argument.
+If(true,Round([1],0),0)		Critical@0-23:Argument type mismatch. The types of all result arguments must agree with or be coercible to the first result argument.
+If(true,Round([1],0),Round([2],0))	Table{Value:Number}	-
+If(true,RoundDown([1],0),RoundDown([2],0))	Table{Value:Number}	-
+If(true,RoundUp([1],0),RoundUp([2],0))	Table{Value:Number}	-

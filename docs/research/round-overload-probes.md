@@ -14,6 +14,23 @@ dotnet run --project tools/reference-harness -- probe float packages/engine/test
 dotnet run --project tools/reference-harness -- probe decimal packages/engine/test/fixtures/round-overload-inputs.txt
 ```
 
+Nested diagnostic recovery is recorded separately in
+`round-overload-nested-inputs.txt` and
+`round-overload-nested-diagnostics.{float,decimal}.tsv`. Regenerate with:
+
+```sh
+dotnet build tools/reference-harness -p:EnableSourceControlManagerQueries=false
+dotnet run --no-build --project tools/reference-harness -p:EnableSourceControlManagerQueries=false -- diagnostic-probe float packages/engine/test/fixtures/round-overload-nested-inputs.txt > packages/engine/test/fixtures/round-overload-nested-diagnostics.float.tsv
+dotnet run --no-build --project tools/reference-harness -p:EnableSourceControlManagerQueries=false -- diagnostic-probe decimal packages/engine/test/fixtures/round-overload-nested-inputs.txt > packages/engine/test/fixtures/round-overload-nested-diagnostics.decimal.tsv
+```
+
+The diagnostic probe records upstream severity, zero-based half-open spans, and complete messages.
+Nested invalid `Round`, `RoundDown`, and `RoundUp` table calls keep their three call/argument
+diagnostics inside `If` without an extra `If` diagnostic. Their recovered scalar result type lets
+`If` compare the invalid call against its other result; when that result is a valid table overload,
+the reference still reports the enclosing result-type mismatch. Valid table/table `If` counterparts
+remain well-typed upstream and unsupported locally at evaluation.
+
 Pinned source evidence is in `Round.cs` (scalar and table registrations, each requiring two
 arguments), `MathFunction.cs` (`MathTwoArgTableFunction.CheckTypes`), and `TexlFunction.cs`
 (`TryGetSingleColumn` and `CheckColumnTypeCore`). The table validator requires exactly one column

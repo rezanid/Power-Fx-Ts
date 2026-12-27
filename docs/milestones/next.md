@@ -12,5 +12,9 @@ the reference static result type. Invalid arity and argument/table schemas must 
 diagnostics. Scalar evaluation remains unchanged; no table evaluator or other math function is
 authorized. `Sum()` validation and interpolation parsing remain separate, unapproved work.
 
-Local required checks and both-profile per-case baseline comparisons pass. Verify CI on PR #32's
-exact final head, then stop for separate independent review. Do not merge or start another milestone.
+The nested diagnostic recovery review finding is addressed: invalid Round-family table calls retain
+their recovered scalar type inside `If`, matching all three pinned diagnostics without an extra
+`If` diagnostic; a real outer result mismatch remains. Strict diagnostics include severity, spans,
+messages, order, and absence of extras. Local required checks and both-profile per-case baseline
+comparisons pass. Verify CI on PR #32's exact final head, then stop for separate independent review.
+Do not merge or start another milestone.

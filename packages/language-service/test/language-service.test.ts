@@ -74,6 +74,54 @@ describe("schema-only diagnostics", () => {
     },
   );
 
+  it.each(["float", "decimal"] as const)(
+    "preserves nested Round-family diagnostics and recovery in %s mode",
+    async (numberMode) => {
+      const options = { numberMode };
+      const engine = new Engine(options);
+      const service = new PowerFxLanguageService(options);
+      const invalid = [
+        ["If(true,Round([1],{a:1}),0)", 3],
+        ["If(true,RoundDown([1],{a:1}),0)", 3],
+        ["If(true,RoundUp([1],{a:1}),0)", 3],
+        ["If(true,If(true,Round([1],{a:1}),0),0)", 3],
+        ["If(true,Round([1],{a:1}),Round([2],0))", 4],
+      ] as const;
+      for (const [text, diagnosticCount] of invalid) {
+        const checked = engine.check(text);
+        const result = await service.diagnostics({ document: document(text) });
+        expect(result).toEqual({
+          documentId: "formula",
+          documentVersion: 7,
+          diagnostics: checked.diagnostics,
+          unsupported: checked.unsupported,
+          ok: checked.ok,
+        });
+        expect(result.diagnostics).toHaveLength(diagnosticCount);
+        expect(await engine.evaluate(text)).toMatchObject({ kind: "invalid" });
+      }
+
+      for (const text of [
+        "If(true,Round([1],0),Round([2],0))",
+        "If(true,RoundDown([1],0),RoundDown([2],0))",
+        "If(true,RoundUp([1],0),RoundUp([2],0))",
+      ]) {
+        const checked = engine.check(text);
+        const result = await service.diagnostics({ document: document(text) });
+        expect(result).toEqual({
+          documentId: "formula",
+          documentVersion: 7,
+          diagnostics: checked.diagnostics,
+          unsupported: checked.unsupported,
+          ok: checked.ok,
+        });
+        expect(result.diagnostics).toEqual([]);
+        expect(result.unsupported.length).toBeGreaterThan(0);
+        expect(await engine.evaluate(text)).toMatchObject({ kind: "unsupported" });
+      }
+    },
+  );
+
   it("reports invalid source separately from unsupported features", async () => {
     const service = new PowerFxLanguageService();
     const invalid = await service.diagnostics({ document: document("1 +") });
