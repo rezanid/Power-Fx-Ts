@@ -27,6 +27,8 @@ The probes demonstrate:
   Error values.
 - Valid table overloads accept one-column Number, Text, and Boolean tables, a scalar/table or
   table/table argument pair, and produce a `Table{Value:Number}` or `Table{Value:Decimal}` type.
+- Explicit `Float` and `Decimal` inputs confirm that the result type follows the first scalar/table
+  operand in both profiles.
 - Blank-only, zero-column, multi-column, and record-valued tables are invalid. Records in scalar
   positions are invalid; a table combined with a bad scalar reports both argument errors.
 - Compile-time Error-typed operands and unresolved names remain diagnostic failures, including
