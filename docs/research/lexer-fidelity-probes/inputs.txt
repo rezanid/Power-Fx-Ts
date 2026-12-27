@@ -40,3 +40,14 @@ Self.1
 {Parent:1}
 record.Self
 record.Parent
+{Self:1}; 2
+{Parent:1}; 2
+With({Self:1}, Self); 2
+With({Parent:1}, Parent); 2
+With({x:{Self:1}}, x)
+With({x:{Parent:1}}, x)
+With({x:{Self:1}}, x); 2
+With({x:{Parent:1}}, x); 2
+record.Self; 2
+record.Parent; 2
+{Self:1]; 2

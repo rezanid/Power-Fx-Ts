@@ -200,6 +200,8 @@ describe("record literals", () => {
         "{Parent:1}",
         "With({Self:1}, Self)",
         "With({Parent:1}, Parent)",
+        "With({x:{Self:1}}, x)",
+        "With({x:{Parent:1}}, x)",
         "record.Self",
         "record.Parent",
         "Self.",
@@ -208,6 +210,7 @@ describe("record literals", () => {
         "((Parent)).",
         "Self.1",
         "Parent.1",
+        "{Self:1]; 2",
       ]) {
         const checked = profileEngine.check(formula);
         expect(checked.diagnostics.length, `${numberMode}: ${formula}`).toBeGreaterThan(0);
@@ -218,6 +221,27 @@ describe("record literals", () => {
       }
 
       const chainingEngine = new Engine({ numberMode, parse: { allowChaining: true } });
+      for (const formula of [
+        "{Self:1}; 2",
+        "{Parent:1}; 2",
+        "With({Self:1}, Self); 2",
+        "With({Parent:1}, Parent); 2",
+        "With({x:{Self:1}}, x); 2",
+        "With({x:{Parent:1}}, x); 2",
+        "record.Self; 2",
+        "record.Parent; 2",
+      ]) {
+        const checked = chainingEngine.check(formula);
+        expect(checked.diagnostics.length, `${numberMode}: ${formula}`).toBeGreaterThan(0);
+        expect(
+          checked.unsupported.map((item) => item.feature),
+          `${numberMode}: ${formula}`,
+        ).toEqual(["Expression chaining"]);
+        expect((await chainingEngine.evaluate(formula)).kind, `${numberMode}: ${formula}`).toBe(
+          "invalid",
+        );
+      }
+
       const malformedChain = chainingEngine.check("1; +");
       expect(malformedChain.diagnostics.length).toBeGreaterThan(0);
       expect(malformedChain.unsupported.map((item) => item.feature)).toEqual([

@@ -187,8 +187,11 @@ class Parser {
       this.report(DiagnosticCodes.BadToken, this.cur.span);
     }
     while (!this.at("Eof")) leftovers.push(this.next());
-    // A rejected Self/Parent field or member is parser recovery, not an expression chain.
-    if (leftovers.length > 0 && !this.sawSpecialIdentifierInMemberPosition) {
+    // A rejected Self/Parent field or member is parser recovery unless a real chain follows it.
+    if (
+      leftovers.length > 0 &&
+      (!this.sawSpecialIdentifierInMemberPosition || this.hasTopLevelSemicolon())
+    ) {
       const err: ErrorNode = {
         kind: "Error",
         tokens: leftovers,
@@ -201,6 +204,20 @@ class Parser {
       };
     }
     return root;
+  }
+
+  private hasTopLevelSemicolon(): boolean {
+    const expectedClosers: TokenKind[] = [];
+    for (const token of this.sig) {
+      if (token.kind === "ParenOpen") expectedClosers.push("ParenClose");
+      else if (token.kind === "BraceOpen") expectedClosers.push("BraceClose");
+      else if (token.kind === "BracketOpen") expectedClosers.push("BracketClose");
+      else if (token.kind === expectedClosers[expectedClosers.length - 1]) expectedClosers.pop();
+      else if (token.kind === "Semicolon" && expectedClosers.length === 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private parseExpr(minPrec: Prec): ExpressionNode {

@@ -1,6 +1,6 @@
 # ADR 0026: Lexer fidelity for identifiers and control tokens
 
-Status: owner-approved; review findings addressed, final-head CI passed, awaiting reviewer follow-up.
+Status: owner-approved; review follow-up fix implemented and locally verified, final-head CI pending.
 Baseline: `d6ca54240589f191c9d41d3af0761eb88e190533` (PR #30 merge).
 Upstream: `df4ceba5e08220db670c25afead342ce699c50b5`.
 
@@ -17,8 +17,9 @@ remains exact-case.
 
 Control-root detection unwraps transparent grouping and follows chained dotted access, so grouped
 forms retain the same host-dependent unsupported classification. Parser recovery for rejected
-Self/Parent field/member names does not synthesize an expression chain; genuine semicolon chains
-remain unsupported even when another syntax diagnostic is present.
+Self/Parent field/member names does not synthesize an expression chain unless a balanced,
+top-level semicolon follows; this preserves genuine chaining while malformed fields or members
+alone remain invalid.
 
 Bare identifiers use pinned-reference ranges over UTF-16 code units for start and continuation.
 The ranges include upstream format-character continuation and reject surrogate code units, so a
@@ -43,11 +44,12 @@ the measured runtime and the differences are recorded in
 ## Verification
 
 `pnpm build`, `pnpm test` (2,578 tests), `pnpm lint`, and `pnpm format:check` pass. The float and
-decimal compatibility reports were compared with the baseline per-case verdicts: 14,959 and 16,173
-applicable cases respectively, with zero changed verdicts and zero pass-to-non-pass regressions.
-The existing failure at `Text_ExcelCompat_PowerFxV1Compat.txt:13` remains unchanged in both profiles.
-Grouped-access and malformed-recovery probes are recorded in
-[`inputs.txt`](../research/lexer-fidelity-probes/inputs.txt) and the float/decimal reference outputs.
+decimal compatibility reports were compared with the `d6ca542` baseline per-case verdicts: 14,959
+and 16,173 applicable cases respectively, with zero changed verdicts and zero pass-to-non-pass
+regressions. The existing failure at `Text_ExcelCompat_PowerFxV1Compat.txt:13` remains unchanged
+in both profiles. Grouped-access, malformed-recovery, and semicolon-follow-up probes are recorded
+in [`inputs.txt`](../research/lexer-fidelity-probes/inputs.txt) and the float/decimal reference
+outputs.
 
 Controls, host context, general grammar changes, and the separate classification probes
 `Sum()`, `Round([1.2], {a:1})`, and malformed syntax after unsupported interpolation remain out of

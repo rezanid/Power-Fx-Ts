@@ -69,8 +69,10 @@ complete grouped access is parsed as member access, then reports an unrecognized
 and member access on an error value in the reference. The TypeScript engine therefore keeps the
 complete forms explicitly unsupported for missing host-control context, while incomplete members
 and malformed fields/members stay invalid and do not synthesize an expression-chaining feature.
-With the parser's chaining option enabled, a real semicolon chain remains unsupported even when
-another syntax diagnostic is present.
+The captures also include malformed special-name forms with and without a following semicolon.
+With the parser's chaining option enabled, a real top-level semicolon chain remains unsupported
+even when another syntax diagnostic is present; malformed special-name syntax alone does not create
+that feature.
 
 To regenerate the reference data, use the pinned checkout and:
 

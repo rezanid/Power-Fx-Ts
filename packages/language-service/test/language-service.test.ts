@@ -84,14 +84,36 @@ describe("schema-only diagnostics", () => {
         "{Parent:1}",
         "With({Self:1}, Self)",
         "With({Parent:1}, Parent)",
+        "With({x:{Self:1}}, x)",
+        "With({x:{Parent:1}}, x)",
         "record.Self",
         "record.Parent",
         "((Self)).",
         "((Parent)).",
+        "{Self:1]; 2",
       ]) {
         const result = await checkThroughService(text);
         expect(result.diagnostics.length, `${numberMode}: ${text}`).toBeGreaterThan(0);
         expect(result.unsupported, `${numberMode}: ${text}`).toEqual([]);
+        expect(result.ok, `${numberMode}: ${text}`).toBe(false);
+      }
+
+      for (const text of [
+        "{Self:1}; 2",
+        "{Parent:1}; 2",
+        "With({Self:1}, Self); 2",
+        "With({Parent:1}, Parent); 2",
+        "With({x:{Self:1}}, x); 2",
+        "With({x:{Parent:1}}, x); 2",
+        "record.Self; 2",
+        "record.Parent; 2",
+      ]) {
+        const result = await checkThroughService(text);
+        expect(result.diagnostics.length, `${numberMode}: ${text}`).toBeGreaterThan(0);
+        expect(
+          result.unsupported.map((item) => item.feature),
+          `${numberMode}: ${text}`,
+        ).toEqual(["Expression chaining"]);
         expect(result.ok, `${numberMode}: ${text}`).toBe(false);
       }
 
