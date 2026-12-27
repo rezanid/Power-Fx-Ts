@@ -21,7 +21,9 @@ reference probes were committed before implementation in `7b883d2`, `5446f9d`, `
 probe provenance and upstream rules are in
 [the research note](research/round-overload-probes.md); baseline comparisons and focused evidence
 are in [the before/after report](research/round-overload-before-after.md). The implementation and
-focused tests are in progress on `round-overload-classification`.
+focused tests are committed; draft PR #32 is open from `round-overload-classification`. Local
+checks and both-profile per-case comparisons pass. Verify CI on the final PR head, then stop for
+separate independent review.
 
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see
@@ -340,9 +342,8 @@ owner's behalf by documentation PRs; the owner may update the labels separately.
 
 ## Next
 
-Complete all required checks and both-profile baseline comparisons for Round-family overload
-classification, open its draft PR, verify final-head CI, and stop for separate independent review.
-Do not merge or start another milestone.
+Draft PR #32 is open for Round-family overload classification. Verify CI on its exact final head,
+then stop for separate independent review. Do not merge or start another milestone.
 
 ## Merged milestone: scalar Abs / Int / Trunc (PR #27)
 
