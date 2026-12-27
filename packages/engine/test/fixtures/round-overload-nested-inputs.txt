@@ -1,0 +1,12 @@
+If(true,Round([1],{a:1}),0)
+If(true,RoundDown([1],{a:1}),0)
+If(true,RoundUp([1],{a:1}),0)
+If(true,If(true,Round([1],{a:1}),0),0)
+If(true,Round([1],{a:1}),0)+true
+If(true,Round([1],{a:1}),"text")
+Round([1],{a:1})+true
+If(true,Round([1],{a:1}),Round([2],0))
+If(true,Round([1],0),0)
+If(true,Round([1],0),Round([2],0))
+If(true,RoundDown([1],0),RoundDown([2],0))
+If(true,RoundUp([1],0),RoundUp([2],0))

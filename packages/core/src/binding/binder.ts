@@ -10,6 +10,7 @@ import {
   foldCoalesce,
   foldIfError,
   IF_ERROR_SCOPE_FIELDS,
+  type FunctionSignature,
   type FunctionRegistry,
 } from "../functions/signature.js";
 import { conformPlan, unionRecords, unionTypes } from "../types/union.js";
@@ -33,6 +34,7 @@ import type {
 import type { Span } from "../text/span.js";
 import { findVariable, type Schema } from "../types/schema.js";
 import {
+  BlankType,
   BooleanType,
   DecimalType,
   findField,
@@ -75,6 +77,8 @@ export interface BindResult {
    * as a compatibility verdict in either direction.
    */
   readonly unsupported: readonly UnsupportedFeature[];
+  /** True when a skipped binding result leaves parent diagnostics dependent on an unknown type. */
+  readonly hasUntypedUnsupported: boolean;
 }
 
 const ARITHMETIC: Readonly<Record<string, BoundBinaryOperator>> = {
@@ -196,6 +200,7 @@ export function bind(parsed: ParseResult, options: BindOptions = {}): BindResult
     type: root.type,
     diagnostics: binder.diagnostics,
     unsupported: binder.unsupported,
+    hasUntypedUnsupported: binder.hasUntypedUnsupported,
   };
 }
 
@@ -227,6 +232,7 @@ function controlReferenceRoot(node: ExpressionNode): "Self" | "Parent" | undefin
 class Binder {
   readonly diagnostics: Diagnostic[] = [];
   readonly unsupported: UnsupportedFeature[] = [];
+  private readonly untypedUnsupported = new Set<UnsupportedFeature>();
   /** Enclosing row scopes (`With`, `Filter`), innermost last. */
   private readonly scopes: Scope[] = [];
   private nextScopeId = 1;
@@ -237,6 +243,10 @@ class Binder {
     private readonly schema: Schema | undefined,
     private readonly numberMode: "float" | "decimal",
   ) {}
+
+  get hasUntypedUnsupported(): boolean {
+    return this.unsupported.some((feature) => this.untypedUnsupported.has(feature));
+  }
 
   private get defaultNumeric(): NumericKind {
     return this.numberMode === "decimal" ? "Decimal" : "Number";
@@ -297,9 +307,125 @@ class Binder {
     feature: string,
     span: Span,
     category: UnsupportedFeature["category"] = "construct",
+    type: FormulaType = UnknownType,
   ): BoundNode {
-    this.unsupported.push({ category, feature, span });
-    return this.invalid(span);
+    const unsupportedFeature = { category, feature, span };
+    this.unsupported.push(unsupportedFeature);
+    if (type.kind === "Unknown") this.untypedUnsupported.add(unsupportedFeature);
+    return this.recovered(span, type);
+  }
+
+  private bindRoundTableOverload(
+    node: CallNode,
+    name: "Round" | "RoundDown" | "RoundUp",
+    args: readonly BoundNode[],
+    signature: FunctionSignature,
+  ): BoundNode {
+    const blankOnlyTables = args.map(
+      (arg) =>
+        arg.type.kind === "Unknown" &&
+        this.unsupported.some(
+          (feature) =>
+            feature.feature === "Table of only Blank values" &&
+            feature.span.start === arg.span.start &&
+            feature.span.end === arg.span.end,
+        ),
+    );
+    const nestedUnsupportedUnknowns = args.map(
+      (arg, index) =>
+        arg.type.kind === "Unknown" &&
+        !this.isErrorTyped(arg) &&
+        !blankOnlyTables[index] &&
+        this.unsupported.some(
+          (feature) => feature.span.start >= arg.span.start && feature.span.end <= arg.span.end,
+        ),
+    );
+
+    const isTableArgument = (index: number) =>
+      args[index]!.type.kind === "Table" ||
+      node.args[index]?.kind === "Table" ||
+      blankOnlyTables[index] === true;
+    const scalarTypes = args.map((arg, index) => {
+      if (blankOnlyTables[index]) return tableType([{ name: "Value", type: BlankType }]);
+      if (arg.type.kind !== "Table") {
+        return node.args[index]?.kind === "Table"
+          ? tableType([{ name: "Value", type: UnknownType }])
+          : arg.type;
+      }
+      const column = arg.type.row.fields.length === 1 ? arg.type.row.fields[0] : undefined;
+      return column !== undefined && column.type.kind !== "Blank" ? column.type : arg.type;
+    });
+    const check = signature.check(scalarTypes, this.numberMode);
+    const argumentErrors = (check.argumentTypeErrors ?? []).filter(
+      ({ index }) => !nestedUnsupportedUnknowns[index],
+    );
+    const hasArgumentError = argumentErrors.length > 0;
+    const reported = new Set<number>();
+    const errors: { index: number; actual: string }[] = [];
+
+    for (const { index } of argumentErrors) {
+      const arg = args[index]!;
+      if (isTableArgument(index)) {
+        reported.add(index);
+        errors.push({ index, actual: "Table" });
+      } else if (arg.type.kind !== "Unknown" || this.isErrorTyped(arg)) {
+        reported.add(index);
+        errors.push({
+          index,
+          actual: this.isErrorTyped(arg) ? "Error" : typeName(arg.type),
+        });
+      }
+    }
+
+    if (hasArgumentError) {
+      for (let index = 0; index < args.length; index++) {
+        if (isTableArgument(index) && !reported.has(index)) {
+          reported.add(index);
+          errors.push({ index, actual: "Table" });
+        }
+      }
+    }
+
+    if (errors.length > 0) {
+      for (let index = 0; index < blankOnlyTables.length; index++) {
+        if (blankOnlyTables[index]) {
+          const arg = args[index]!;
+          for (
+            let unsupportedIndex = this.unsupported.length - 1;
+            unsupportedIndex >= 0;
+            unsupportedIndex--
+          ) {
+            const feature = this.unsupported[unsupportedIndex]!;
+            if (
+              feature.feature === "Table of only Blank values" &&
+              feature.span.start === arg.span.start &&
+              feature.span.end === arg.span.end
+            ) {
+              this.unsupported.splice(unsupportedIndex, 1);
+            }
+          }
+        }
+      }
+      this.report(DiagnosticCodes.InvalidFunctionArguments, node.callee.span, [name]);
+      errors.sort((a, b) => a.index - b.index);
+      for (const { index, actual } of errors) {
+        this.report(DiagnosticCodes.BadTypeExpected, this.textSpan(node.args[index]!), [
+          "Number",
+          actual,
+        ]);
+      }
+      // Enclosing result expressions need the function's recovered scalar type, not Unknown.
+      return this.recovered(node.span, check.returnType);
+    }
+
+    if (nestedUnsupportedUnknowns.some(Boolean)) return this.recovered(node.span, UnknownType);
+
+    return this.notSupported(
+      `${name} table overload`,
+      node.callee.span,
+      "function",
+      tableType([{ name: "Value", type: check.returnType }]),
+    );
   }
 
   /** Upstream `GetTextSpan`: binary expressions are reported at their operator token. */
@@ -1691,17 +1817,21 @@ class Binder {
 
     if (name === "Coalesce") return this.bindCoalesce(node, args);
 
+    const hasRoundTableArgument = args.some(
+      (argument, index) => argument.type.kind === "Table" || node.args[index]?.kind === "Table",
+    );
+    if (hasRoundTableArgument && (name === "Round" || name === "RoundDown" || name === "RoundUp")) {
+      return this.bindRoundTableOverload(node, name, args, signature);
+    }
+
     if (
+      args.some((argument) => argument.type.kind === "Table") &&
       (name === "Len" ||
         name === "Lower" ||
         name === "Upper" ||
         name === "Abs" ||
         name === "Int" ||
-        name === "Trunc" ||
-        name === "Round" ||
-        name === "RoundDown" ||
-        name === "RoundUp") &&
-      args.some((argument) => argument.type.kind === "Table")
+        name === "Trunc")
     ) {
       return this.notSupported(`${name} table overload`, node.callee.span, "function");
     }

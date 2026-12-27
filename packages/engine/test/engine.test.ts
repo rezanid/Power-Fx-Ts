@@ -151,6 +151,15 @@ describe("unsupported versus invalid", () => {
     }
   });
 
+  it("suppresses parent diagnostics when an unsupported binding leaves its type unknown", async () => {
+    const checked = engine.check("If(true,Parent.Width,1)");
+    expect(checked.diagnostics).toEqual([]);
+    expect(checked.unsupported.map(({ feature }) => feature)).toEqual(["Parent control access"]);
+    expect(await engine.evaluate("If(true,Parent.Width,1)")).toMatchObject({
+      kind: "unsupported",
+    });
+  });
+
   it("reports syntax errors even when unimplemented constructs are also present", async () => {
     expect(await kind("Sum(1, 2) +")).toBe("invalid");
   });

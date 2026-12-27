@@ -1,15 +1,20 @@
-# Current milestone: lexer fidelity
+# Current milestone: Round-family overload classification
 
-Owner-approved from baseline `d6ca54240589f191c9d41d3af0761eb88e190533`; review findings are
-addressed on the current branch and final-head CI passes. Reviewer follow-up is pending. The
-Unicode-category choice and implementation boundaries are recorded in [ADR 0026](../adr/0026-lexer-fidelity.md),
-with reference evidence in [the probes](../research/lexer-fidelity-probes/README.md).
+Owner-approved from baseline `f527712a437c61e34ce94635745bafc254e88314` after PR #31 merged.
+Implementation is complete on `round-overload-classification`; draft PR #32 is open. The exact function set is
+`Round`, `RoundDown`, and `RoundUp`; pinned reference probes for both numeric profiles were
+committed before implementation in `7b883d2`, `5446f9d`, `06ca4ed`, and `d171085`. See the probe evidence in
+[`round-overload-probes.md`](../research/round-overload-probes.md) and the before/after report in
+[`round-overload-before-after.md`](../research/round-overload-before-after.md).
 
-The slice adds dedicated Self/Parent syntax and hostless diagnostics, compact .NET 10.0.14-derived
-UTF-16 identifier ranges including format-character continuation, and preservation of quoted
-identifiers and case sensitivity. Host-dependent dotted access is explicitly unsupported; controls
-and host context are not implemented. New functions, general grammar changes, and the separate
-audit cases `Sum()`, `Round([1.2], {a:1})`, and malformed syntax after unsupported interpolation
-are excluded.
+Valid one-column table overloads must remain explicitly unsupported at evaluation while preserving
+the reference static result type. Invalid arity and argument/table schemas must retain upstream
+diagnostics. Scalar evaluation remains unchanged; no table evaluator or other math function is
+authorized. `Sum()` validation and interpolation parsing remain separate, unapproved work.
 
-Do not start another milestone before independent review and owner acceptance.
+The nested diagnostic recovery review finding is addressed: invalid Round-family table calls retain
+their recovered scalar type inside `If`, matching all three pinned diagnostics without an extra
+`If` diagnostic; a real outer result mismatch remains. Strict diagnostics include severity, spans,
+messages, order, and absence of extras. Local required checks and both-profile per-case baseline
+comparisons pass. Verify CI on PR #32's exact final head, then stop for separate independent review.
+Do not merge or start another milestone.

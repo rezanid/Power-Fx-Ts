@@ -127,11 +127,11 @@ export class Engine {
       ...(schema === undefined ? {} : { schema }),
     });
     const unsupported = [...skipped, ...bound.unsupported];
-    // Binding diagnostics on a partially bound tree are not trustworthy, so they are dropped
-    // whenever unsupported constructs were skipped.
+    // Keep diagnostics beside typed unsupported calls; suppress them only when parsing skipped
+    // syntax or binding left an unknown type that could make parent diagnostics misleading.
     const diagnostics = [
       ...parsed.diagnostics,
-      ...(unsupported.length > 0 ? [] : bound.diagnostics),
+      ...(skipped.length > 0 || bound.hasUntypedUnsupported ? [] : bound.diagnostics),
     ];
     const hasErrors = diagnostics.some((d) => d.severity === "error");
     const ok = !hasErrors && unsupported.length === 0;

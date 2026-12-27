@@ -19,6 +19,37 @@ export function loadRows(fixture: string): { expr: string; type: string; result:
     });
 }
 
+export interface ReferenceDiagnostic {
+  readonly severity: string;
+  readonly span: { readonly start: number; readonly end: number };
+  readonly message: string;
+}
+
+export function loadDiagnosticRows(
+  fixture: string,
+): { expr: string; type: string; diagnostics: readonly ReferenceDiagnostic[] }[] {
+  const text = readFileSync(new URL(`./fixtures/${fixture}`, import.meta.url), "utf8");
+  return text
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => {
+      const [expr = "", type = "", rawDiagnostics = ""] = line.split("\t");
+      const diagnostics =
+        rawDiagnostics === "-"
+          ? []
+          : rawDiagnostics.split("|").map((rawDiagnostic) => {
+              const match = /^([^@]+)@(\d+)-(\d+):(.*)$/.exec(rawDiagnostic);
+              if (match === null) throw new Error(`Invalid reference diagnostic: ${rawDiagnostic}`);
+              return {
+                severity: match[1]!,
+                span: { start: Number(match[2]), end: Number(match[3]) },
+                message: match[4]!,
+              };
+            });
+      return { expr, type, diagnostics };
+    });
+}
+
 /** Strips insignificant trailing zeros so `1.50` and `1.5` compare equal; doubles compare by value. */
 export function normalizeNumbers(text: string): string {
   return text.replace(/(Number|Decimal)\(([^)]*)\)/g, (_, kind: string, n: string) =>

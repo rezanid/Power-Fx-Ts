@@ -661,6 +661,20 @@ static class P
             }
             return 0;
         }
+        if (args.Length >= 3 && args[0] == "diagnostic-probe")
+        {
+            var e = Engine(args[1]);
+            var opts = new ParserOptions { Culture = new CultureInfo("en-US"), NumberIsFloat = args[1] == "float" };
+            foreach (var line in File.ReadAllLines(args[2]).Where(l => l.Trim() != ""))
+            {
+                var check = e.Check(line, opts);
+                var type = check.ReturnType == null ? "" : SerType(check.ReturnType);
+                var diagnostics = string.Join("|", check.Errors.Where(error => !error.IsWarning).Select(error =>
+                    $"{error.Severity}@{error.Span.Min}-{error.Span.Lim}:{error.Message}"));
+                Console.WriteLine($"{line}\t{type}\t{(diagnostics.Length == 0 ? "-" : diagnostics)}");
+            }
+            return 0;
+        }
         if (args.Length >= 3 && args[0] == "probe")
         {
             // Static result type (CheckResult.ReturnType), compile errors, and the full value
