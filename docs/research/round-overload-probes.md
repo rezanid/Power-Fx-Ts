@@ -31,6 +31,7 @@ The probes demonstrate:
   operand in both profiles.
 - Blank-only, zero-column, multi-column, and record-valued tables are invalid. Records in scalar
   positions are invalid; a table combined with a bad scalar reports both argument errors.
+- The audit formula `Round([1.2], {a:1})` is an invalid call, not a valid-but-unsupported overload.
 - Compile-time Error-typed operands and unresolved names remain diagnostic failures, including
   when paired with otherwise valid tables. Nested and mixed-error formulas preserve diagnostics.
 

@@ -22,6 +22,7 @@ Round([{a:1,b:2}],0)		ERRORS:Error 0-5: The function 'Round' has some invalid ar
 Round([{a:{b:1}}],0)		ERRORS:Error 0-5: The function 'Round' has some invalid arguments.|Error 6-17: Invalid argument type (Table). Expecting a Number value instead.
 Round([{}],0)		ERRORS:Error 0-5: The function 'Round' has some invalid arguments.|Error 6-10: Invalid argument type (Table). Expecting a Number value instead.
 Round([1],{a:1})		ERRORS:Error 0-5: The function 'Round' has some invalid arguments.|Error 6-9: Invalid argument type (Table). Expecting a Number value instead.|Error 10-15: Invalid argument type (Record). Expecting a Number value instead.
+Round([1.2], {a:1})		ERRORS:Error 0-5: The function 'Round' has some invalid arguments.|Error 6-11: Invalid argument type (Table). Expecting a Number value instead.|Error 13-18: Invalid argument type (Record). Expecting a Number value instead.
 Round({a:1},[1])		ERRORS:Error 0-5: The function 'Round' has some invalid arguments.|Error 6-11: Invalid argument type (Record). Expecting a Number value instead.|Error 12-15: Invalid argument type (Table). Expecting a Number value instead.
 Round([1],[{a:1,b:2}])		ERRORS:Error 0-5: The function 'Round' has some invalid arguments.|Error 6-9: Invalid argument type (Table). Expecting a Number value instead.|Error 10-21: Invalid argument type (Table). Expecting a Number value instead.
 Round([1],[true])	Table{Value:Decimal}	Table[{Value:Decimal(1)}]
@@ -38,7 +39,6 @@ If(true,Round([1],0),Round([2],0))	Table{Value:Decimal}	Table[{Value:Decimal(1)}
 Round(If(true,[1],[2]),0)	Table{Value:Decimal}	Table[{Value:Decimal(1)}]
 Round([1e999],{a:1})		ERRORS:Error 7-12: Numeric value is too large.|Error 0-5: The function 'Round' has some invalid arguments.|Error 6-13: Invalid argument type (Table). Expecting a Number value instead.|Error 14-19: Invalid argument type (Record). Expecting a Number value instead.
 Round([1],{a:1})+1		ERRORS:Error 0-5: The function 'Round' has some invalid arguments.|Error 6-9: Invalid argument type (Table). Expecting a Number value instead.|Error 10-15: Invalid argument type (Record). Expecting a Number value instead.
-Round([1],0) + (		ERRORS:Error 16-16: Expected an operand. The formula or expression expects a valid operand. For example, you can add the operand '2' to the expression ' 1 +_' so that the result is '3'. Or, you can add the operand "there" to the expression '"Hi "& _ ' so that the result is 'Hi there'.|Error 16-16: Unexpected characters. The formula contains 'Eof' where 'ParenClose' is expected.|Error 0-12: Invalid argument type. Expecting one of the following: Number, Text, Boolean, Date, Time, DateTimeNoTimeZone, DateTime, Dynamic.|Error 16-16: Invalid argument type. Expecting one of the following: Number, Text, Boolean, Date, Time, DateTimeNoTimeZone, DateTime, Dynamic.
 RoundDown()		ERRORS:Error 0-11: Invalid number of arguments: received 0, expected 2.
 RoundDown(1)		ERRORS:Error 0-12: Invalid number of arguments: received 1, expected 2.
 RoundDown(1,2,3)		ERRORS:Error 0-16: Invalid number of arguments: received 3, expected 2.
