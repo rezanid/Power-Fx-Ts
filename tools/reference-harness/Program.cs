@@ -559,11 +559,73 @@ static class P
         return ranges;
     }
 
+    static int IdentifierCharProbe()
+    {
+        var lexer = typeof(Features).Assembly.GetType("Microsoft.PowerFx.Syntax.TexlLexer", throwOnError: true)!;
+        var startMethod = lexer.GetMethod("IsIdentStart", BindingFlags.Public | BindingFlags.Static)!;
+        var partMethod = lexer.GetMethod("IsSimpleIdentCh", BindingFlags.Public | BindingFlags.Static)!;
+        var start = new bool[char.MaxValue + 1];
+        var part = new bool[char.MaxValue + 1];
+        for (var codeUnit = 0; codeUnit <= char.MaxValue; codeUnit++)
+        {
+            var ch = (char)codeUnit;
+            start[codeUnit] = (bool)startMethod.Invoke(null, new object[] { ch })!;
+            part[codeUnit] = (bool)partMethod.Invoke(null, new object[] { ch })!;
+        }
+
+        static string Compress(bool[] flags)
+        {
+            var ranges = new List<string>();
+            for (var i = 0; i < flags.Length;)
+            {
+                if (!flags[i])
+                {
+                    i++;
+                    continue;
+                }
+
+                var first = i;
+                while (i + 1 < flags.Length && flags[i + 1]) i++;
+                ranges.Add(first == i ? $"{first:X4}" : $"{first:X4}-{i:X4}");
+                i++;
+            }
+            return string.Join(",", ranges);
+        }
+
+        Console.WriteLine($"# Framework: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
+        Console.WriteLine($"# Runtime version: {Environment.Version}");
+        Console.WriteLine($"# OS: {System.Runtime.InteropServices.RuntimeInformation.OSDescription}");
+        Console.WriteLine($"# Process architecture: {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}");
+        Console.WriteLine($"# Upstream commit: df4ceba5e08220db670c25afead342ce699c50b5");
+        Console.WriteLine($"# BMP UTF-16 code units tested: {start.Length}");
+        Console.WriteLine($"# Surrogate code units: start={start.Skip(0xD800).Take(0x800).Count(x => x)}, part={part.Skip(0xD800).Take(0x800).Count(x => x)}");
+        Console.WriteLine("start\t" + Compress(start));
+        Console.WriteLine("part\t" + Compress(part));
+
+        foreach (var (name, units) in new[]
+        {
+            ("high-surrogate-alone", new[] { (char)0xD801 }),
+            ("low-surrogate-alone", new[] { (char)0xDC00 }),
+            ("supplementary-U+10400", new[] { (char)0xD801, (char)0xDC00 }),
+        })
+        {
+            var decisions = units.Select(ch =>
+            {
+                var codeUnit = (int)ch;
+                return $"{codeUnit:X4}:start={start[codeUnit]},part={part[codeUnit]}";
+            });
+            Console.WriteLine($"sequence\t{name}\t{string.Join(",", decisions)}");
+        }
+
+        return 0;
+    }
+
     static int Main(string[] args)
     {
         if (args.Length >= 2 && args[0] == "generate-text") return GenerateText(args[1]);
         if (args.Length >= 2 && args[0] == "registry") return GenerateRegistry(args[1]);
         if (args.Length >= 3 && args[0] == "case-map") return CaseMapCommand(args[1], args[2]);
+        if (args.Length == 1 && args[0] == "identifier-char-probe") return IdentifierCharProbe();
         if (args.Length >= 3 && args[0] == "count-cast-probe")
         {
             Console.WriteLine($"# Framework: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
@@ -811,7 +873,7 @@ static class P
             Console.Error.WriteLine($"{inputs.Count} parse vectors");
             return 0;
         }
-        Console.Error.WriteLine("usage: eval <float|decimal> <file> | generate <out.json> | parse <out.json>");
+        Console.Error.WriteLine("usage: eval <float|decimal> <file> | generate <out.json> | parse <out.json> | identifier-char-probe");
         return 2;
     }
 }

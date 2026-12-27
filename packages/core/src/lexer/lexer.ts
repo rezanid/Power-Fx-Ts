@@ -1,5 +1,6 @@
 import { createDiagnostic, DiagnosticCodes, type Diagnostic } from "../diagnostics/diagnostic.js";
 import { parseDecimalText } from "../numeric/decimal.js";
+import { isIdentifierPartCodeUnit, isIdentifierStartCodeUnit } from "./identifier-chars.js";
 import type { Token, TokenKind } from "./tokens.js";
 
 export interface LexResult {
@@ -13,6 +14,8 @@ const KEYWORDS: Readonly<Record<string, TokenKind>> = {
   false: "False",
   in: "In",
   exactin: "Exactin",
+  Self: "Self",
+  Parent: "Parent",
   As: "As",
 };
 
@@ -34,8 +37,6 @@ export const RESERVED_WORDS: ReadonlySet<string> = new Set([
   "Siblings",
 ]);
 
-const IDENT_START = /[\p{L}\p{Nl}_]/u;
-const IDENT_PART = /[\p{L}\p{Nl}\p{Nd}\p{Mn}\p{Mc}\p{Pc}_]/u;
 const SPACE = /[\p{Zs}\t]/u;
 
 function isLineBreak(c: string): boolean {
@@ -192,12 +193,9 @@ export function lex(text: string, options: LexOptions = {}): LexResult {
       continue;
     }
 
-    if (IDENT_START.test(ch)) {
-      while (pos < text.length) {
-        const c = codePointAt(pos);
-        if (!IDENT_PART.test(c)) break;
-        pos += c.length;
-      }
+    if (isIdentifierStartCodeUnit(text.charCodeAt(pos)!)) {
+      pos++;
+      while (pos < text.length && isIdentifierPartCodeUnit(text.charCodeAt(pos)!)) pos++;
       const word = text.slice(start, pos);
       const kw = Object.hasOwn(KEYWORDS, word) ? KEYWORDS[word] : undefined;
       // The parser reports the error in context; the token keeps the word as its value.
@@ -250,7 +248,18 @@ export function lex(text: string, options: LexOptions = {}): LexResult {
     }
 
     pos += ch.length;
-    fail(start, pos, DiagnosticCodes.UnexpectedCharacters, [ch]);
+    if (ch.length > 1) {
+      const codePoint = text.codePointAt(start)!;
+      diagnostics.push(
+        createDiagnostic(DiagnosticCodes.UnexpectedUnicodeCharacter, { start, end: pos }, [
+          codePoint.toString(16).toUpperCase().padStart(8, "0"),
+          String(start),
+        ]),
+      );
+      push("Error", start, pos);
+    } else {
+      fail(start, pos, DiagnosticCodes.UnexpectedCharacters, [ch]);
+    }
   }
 
   push("Eof", text.length, text.length);

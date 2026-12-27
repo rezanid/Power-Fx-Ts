@@ -57,6 +57,8 @@ const enum Prec {
 
 const STARTS_OPERAND_AFTER_OPERAND: ReadonlySet<TokenKind> = new Set([
   "Ident",
+  "Self",
+  "Parent",
   "Number",
   "String",
   "True",
@@ -137,6 +139,7 @@ class Parser {
   private i = 0;
   private depth = 0;
   private aborted = false;
+  private sawSpecialIdentifierInMemberPosition = false;
   private readonly maxDepth: number;
   private readonly allowChaining: boolean;
 
@@ -184,7 +187,11 @@ class Parser {
       this.report(DiagnosticCodes.BadToken, this.cur.span);
     }
     while (!this.at("Eof")) leftovers.push(this.next());
-    if (leftovers.length > 0) {
+    // A rejected Self/Parent field or member is parser recovery unless a real chain follows it.
+    if (
+      leftovers.length > 0 &&
+      (!this.sawSpecialIdentifierInMemberPosition || this.hasTopLevelSemicolon())
+    ) {
       const err: ErrorNode = {
         kind: "Error",
         tokens: leftovers,
@@ -197,6 +204,20 @@ class Parser {
       };
     }
     return root;
+  }
+
+  private hasTopLevelSemicolon(): boolean {
+    const expectedClosers: TokenKind[] = [];
+    for (const token of this.sig) {
+      if (token.kind === "ParenOpen") expectedClosers.push("ParenClose");
+      else if (token.kind === "BraceOpen") expectedClosers.push("BraceClose");
+      else if (token.kind === "BracketOpen") expectedClosers.push("BracketClose");
+      else if (token.kind === expectedClosers[expectedClosers.length - 1]) expectedClosers.pop();
+      else if (token.kind === "Semicolon" && expectedClosers.length === 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private parseExpr(minPrec: Prec): ExpressionNode {
@@ -334,6 +355,9 @@ class Parser {
         span: t.span,
       };
     }
+    if (t.kind === "Self" || t.kind === "Parent") {
+      this.sawSpecialIdentifierInMemberPosition = true;
+    }
     this.report(DiagnosticCodes.ExpectedToken, t.span, [
       upstreamKindName(t.kind),
       upstreamKindName("Ident"),
@@ -354,6 +378,10 @@ class Parser {
       case "False":
         this.next();
         return { kind: "BooleanLiteral", value: t.kind === "True", span: t.span };
+      case "Self":
+      case "Parent":
+        this.next();
+        return { kind: t.kind, span: t.span };
       case "Minus": {
         this.next();
         const operand = this.parseExpr(Prec.PrefixUnary);

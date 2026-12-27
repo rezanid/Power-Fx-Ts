@@ -6,11 +6,21 @@ Every file or test corpus derived from Microsoft Power Fx is recorded here.
 
 No upstream code has been copied. Diagnostic message templates PFX2001–PFX2006 and PFX2024–PFX2028
 reuse the English wording of upstream `src/strings/PowerFxResources.en-US.resx` (MIT, Copyright
-Microsoft Corporation) so compile-error expectations match; the binder, evaluator and number
+Microsoft Corporation) so compile-error expectations match. PFX1014 and PFX2030 match pinned
+reference diagnostics captured by the lexer-fidelity probes. The binder, evaluator and number
 formatting are original,
 informed by corpus behavior and `BaseRunner.cs`. The test-suite reader (`packages/test-suite/src/txt-format.ts`,
 `profile.ts`, `runner.ts`) is an original implementation of the upstream `.txt` format and applicability
 rules, informed by `TestRunner.cs` and `BaseRunner.cs`.
+
+`docs/research/lexer-fidelity-probes/` contains pinned-reference hostless diagnostics for
+Self/Parent token and identifier usage plus a compressed classification sweep of all BMP UTF-16
+code units. The `identifier-char-probe` harness mode reflects the pinned `TexlLexer` start/part
+methods; the observed category assignments depend on .NET 10.0.14 `CharUnicodeInfo`. The comparison
+script records differences from the captured Node Unicode 15.1 property tables and verifies the
+generated TypeScript range data against all reference code units. The generator and runtime
+provenance are checked in alongside the table. The upstream source pin alone does not pin Unicode
+data, so refreshing the table requires explicit review. No upstream code or test text is copied.
 
 Authoring parameter names for `Round` and `IfError` in
 `packages/core/src/functions/signature.ts` follow pinned `Texl/Builtins/Round.cs`,

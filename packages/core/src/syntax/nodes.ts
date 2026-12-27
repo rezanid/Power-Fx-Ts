@@ -47,6 +47,14 @@ export interface NameNode extends NodeBase {
   readonly quoted: boolean;
 }
 
+export interface SelfNode extends NodeBase {
+  readonly kind: "Self";
+}
+
+export interface ParentNode extends NodeBase {
+  readonly kind: "Parent";
+}
+
 export interface DottedNameNode extends NodeBase {
   readonly kind: "DottedName";
   readonly left: ExpressionNode;
@@ -134,6 +142,8 @@ export type ExpressionNode =
   | StringLiteralNode
   | BooleanLiteralNode
   | NameNode
+  | SelfNode
+  | ParentNode
   | DottedNameNode
   | CallNode
   | UnaryNode

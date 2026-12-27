@@ -11,6 +11,9 @@ const show = (n: ExpressionNode): string => {
       return String(n.value);
     case "Name":
       return n.name;
+    case "Self":
+    case "Parent":
+      return n.kind;
     case "DottedName":
       return `${show(n.left)}.${n.right.kind === "Name" ? n.right.name : "?"}`;
     case "Call":
@@ -47,6 +50,41 @@ describe("lexer", () => {
   it("unescapes strings and quoted identifiers", () => {
     const t = lex(`"a""b" 'it''s'`).tokens.filter((x) => x.value !== undefined);
     expect(t.map((x) => x.value)).toEqual(['a"b', "it's"]);
+  });
+  it("recognizes exact-case Self and Parent tokens while preserving quoted names", () => {
+    expect(
+      lex("Self Parent self SELF")
+        .tokens.map((token) => token.kind)
+        .slice(0, 7),
+    ).toEqual(["Self", "Whitespace", "Parent", "Whitespace", "Ident", "Whitespace", "Ident"]);
+    expect(parse("Self").root).toEqual({ kind: "Self", span: { start: 0, end: 4 } });
+    expect(parse("Parent").root).toEqual({ kind: "Parent", span: { start: 0, end: 6 } });
+    expect(
+      lex("'Self' 'Parent'")
+        .tokens.filter((token) => token.kind !== "Whitespace")
+        .map((token) => [token.kind, token.value]),
+    ).toEqual([
+      ["Ident", "Self"],
+      ["Ident", "Parent"],
+      ["Eof", undefined],
+    ]);
+  });
+  it("keeps format characters in bare identifiers and rejects supplementary pairs", () => {
+    const formatIdentifier = lex("a\u200Cb").tokens[0];
+    expect(formatIdentifier).toMatchObject({ kind: "Ident", value: "a\u200Cb" });
+    expect(lex("\u216b").tokens[0]).toMatchObject({ kind: "Ident", value: "\u216b" });
+    expect(lex("\uD801\uDC00").tokens[0]).toMatchObject({
+      kind: "Error",
+      span: { start: 0, end: 2 },
+    });
+    expect(lex("\uD801\uDC00").diagnostics[0]?.message).toBe(
+      "Unexpected character 'U+00010400' at position '0' in the formula.",
+    );
+  });
+  it("requires quoted Self and Parent names in fields and member positions", () => {
+    expect(parse("{Self: 1}").diagnostics.length).toBeGreaterThan(0);
+    expect(parse("record.Parent").diagnostics.length).toBeGreaterThan(0);
+    expect(parse("{'Self': 1}. 'Self'").diagnostics).toEqual([]);
   });
   it("reports unterminated string and bad chars", () => {
     expect(lex('"abc').diagnostics[0]?.code).toBe("PFX1005");

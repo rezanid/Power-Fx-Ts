@@ -120,6 +120,137 @@ describe("record literals", () => {
     expect(await run("{a: 1/0}")).toBe("{a:Error:Div0}");
     expect(await run("{a: 1/0}.a")).toBe("Error:Div0");
   });
+
+  it("keeps Self and Parent special and requires escaping record/member names", async () => {
+    for (const numberMode of ["float", "decimal"] as const) {
+      const profileEngine = new Engine({ numberMode });
+      for (const formula of [
+        "With({Self:1}, Self)",
+        "With({'Self':1}, Self)",
+        "With({Parent:1}, Parent)",
+        "With({'Parent':1}, Parent)",
+        "With({'𐐀':1}, 𐐀)",
+        "With({𐐀:1}, 1)",
+        "Parent",
+        "Self",
+      ]) {
+        const result = await profileEngine.evaluate(formula);
+        expect(result.kind, `${numberMode}: ${formula}`).toBe("invalid");
+        if (
+          result.kind === "invalid" &&
+          formula !== "With({Self:1}, Self)" &&
+          formula !== "With({Parent:1}, Parent)" &&
+          !formula.includes("𐐀")
+        ) {
+          expect(result.diagnostics.map((diagnostic) => diagnostic.message)).toContain(
+            "Name isn't valid. This identifier isn't recognized.",
+          );
+          expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain("PFX2030");
+        }
+      }
+
+      for (const formula of [
+        "With({'Self':1}, 'Self')",
+        "With({'𐐀':1}, '𐐀')",
+        "With({x:{'Parent':1}}, x.'Parent')",
+        "With({'SELF':1}, SELF)",
+        "With({'self':1}, self)",
+        "With({'parent':1}, parent)",
+        "With({'Self':1}, ThisRecord.'Self')",
+        "With({'a‌b':1}, a‌b)",
+      ]) {
+        expect(await profileEngine.evaluate(formula), `${numberMode}: ${formula}`).toMatchObject({
+          kind: "value",
+        });
+      }
+      expect((await profileEngine.evaluate("Self.Width")).kind).toBe("unsupported");
+      expect((await profileEngine.evaluate("Parent.Width")).kind).toBe("unsupported");
+      expect((await profileEngine.evaluate("Self.")).kind).toBe("invalid");
+      expect((await profileEngine.evaluate("With({x:{'Parent':1}}, x.Parent)")).kind).toBe(
+        "invalid",
+      );
+    }
+  });
+
+  it.each(["float", "decimal"] as const)(
+    "classifies grouped control access and malformed recovery in %s mode",
+    async (numberMode) => {
+      const profileEngine = new Engine({ numberMode });
+      for (const [formula, feature] of [
+        ["(Self).Width", "Self control access"],
+        ["(((Self))).Width", "Self control access"],
+        ["((Self).Width).Height", "Self control access"],
+        ["(Parent).Value", "Parent control access"],
+        ["(((Parent))).Value", "Parent control access"],
+        ["((Parent).Value).Name", "Parent control access"],
+      ]) {
+        const checked = profileEngine.check(formula);
+        expect(checked.diagnostics, `${numberMode}: ${formula}`).toEqual([]);
+        expect(
+          checked.unsupported.map((item) => item.feature),
+          `${numberMode}: ${formula}`,
+        ).toEqual([feature]);
+        expect((await profileEngine.evaluate(formula)).kind, `${numberMode}: ${formula}`).toBe(
+          "unsupported",
+        );
+      }
+
+      for (const formula of [
+        "{Self:1}",
+        "{Parent:1}",
+        "With({Self:1}, Self)",
+        "With({Parent:1}, Parent)",
+        "With({x:{Self:1}}, x)",
+        "With({x:{Parent:1}}, x)",
+        "record.Self",
+        "record.Parent",
+        "Self.",
+        "Parent.",
+        "((Self)).",
+        "((Parent)).",
+        "Self.1",
+        "Parent.1",
+        "{Self:1]; 2",
+      ]) {
+        const checked = profileEngine.check(formula);
+        expect(checked.diagnostics.length, `${numberMode}: ${formula}`).toBeGreaterThan(0);
+        expect(checked.unsupported, `${numberMode}: ${formula}`).toEqual([]);
+        expect((await profileEngine.evaluate(formula)).kind, `${numberMode}: ${formula}`).toBe(
+          "invalid",
+        );
+      }
+
+      const chainingEngine = new Engine({ numberMode, parse: { allowChaining: true } });
+      for (const formula of [
+        "{Self:1}; 2",
+        "{Parent:1}; 2",
+        "With({Self:1}, Self); 2",
+        "With({Parent:1}, Parent); 2",
+        "With({x:{Self:1}}, x); 2",
+        "With({x:{Parent:1}}, x); 2",
+        "record.Self; 2",
+        "record.Parent; 2",
+      ]) {
+        const checked = chainingEngine.check(formula);
+        expect(checked.diagnostics.length, `${numberMode}: ${formula}`).toBeGreaterThan(0);
+        expect(
+          checked.unsupported.map((item) => item.feature),
+          `${numberMode}: ${formula}`,
+        ).toEqual(["Expression chaining"]);
+        expect((await chainingEngine.evaluate(formula)).kind, `${numberMode}: ${formula}`).toBe(
+          "invalid",
+        );
+      }
+
+      const malformedChain = chainingEngine.check("1; +");
+      expect(malformedChain.diagnostics.length).toBeGreaterThan(0);
+      expect(malformedChain.unsupported.map((item) => item.feature)).toEqual([
+        "Expression chaining",
+      ]);
+      expect((await chainingEngine.evaluate("1; +")).kind).toBe("invalid");
+      expect((await chainingEngine.evaluate("1;2")).kind).toBe("unsupported");
+    },
+  );
 });
 
 describe("With", () => {

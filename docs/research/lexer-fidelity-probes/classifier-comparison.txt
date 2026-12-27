@@ -1,0 +1,88 @@
+Node v22.4.0; V8 12.4.254.21-node.15; Unicode 15.1
+UTF-16 BMP code units compared: 65536
+baselineJavaScript.start: 8 BMP mismatches
+U+1c89 reference=true JavaScript=false
+U+1c8a reference=true JavaScript=false
+U+a7cb reference=true JavaScript=false
+U+a7cc reference=true JavaScript=false
+U+a7cd reference=true JavaScript=false
+U+a7da reference=true JavaScript=false
+U+a7db reference=true JavaScript=false
+U+a7dc reference=true JavaScript=false
+baselineJavaScript.part: 52 BMP mismatches
+U+00ad reference=true JavaScript=false
+U+0600 reference=true JavaScript=false
+U+0601 reference=true JavaScript=false
+U+0602 reference=true JavaScript=false
+U+0603 reference=true JavaScript=false
+U+0604 reference=true JavaScript=false
+U+0605 reference=true JavaScript=false
+U+061c reference=true JavaScript=false
+U+06dd reference=true JavaScript=false
+U+070f reference=true JavaScript=false
+U+0890 reference=true JavaScript=false
+U+0891 reference=true JavaScript=false
+U+0897 reference=true JavaScript=false
+U+08e2 reference=true JavaScript=false
+U+180e reference=true JavaScript=false
+U+1c89 reference=true JavaScript=false
+U+1c8a reference=true JavaScript=false
+U+200b reference=true JavaScript=false
+U+200c reference=true JavaScript=false
+U+200d reference=true JavaScript=false
+U+200e reference=true JavaScript=false
+U+200f reference=true JavaScript=false
+U+202a reference=true JavaScript=false
+U+202b reference=true JavaScript=false
+U+202c reference=true JavaScript=false
+U+202d reference=true JavaScript=false
+U+202e reference=true JavaScript=false
+U+2060 reference=true JavaScript=false
+U+2061 reference=true JavaScript=false
+U+2062 reference=true JavaScript=false
+U+2063 reference=true JavaScript=false
+U+2064 reference=true JavaScript=false
+U+2066 reference=true JavaScript=false
+U+2067 reference=true JavaScript=false
+U+2068 reference=true JavaScript=false
+U+2069 reference=true JavaScript=false
+U+206a reference=true JavaScript=false
+U+206b reference=true JavaScript=false
+U+206c reference=true JavaScript=false
+U+206d reference=true JavaScript=false
+U+206e reference=true JavaScript=false
+U+206f reference=true JavaScript=false
+U+a7cb reference=true JavaScript=false
+U+a7cc reference=true JavaScript=false
+U+a7cd reference=true JavaScript=false
+U+a7da reference=true JavaScript=false
+U+a7db reference=true JavaScript=false
+U+a7dc reference=true JavaScript=false
+U+feff reference=true JavaScript=false
+U+fff9 reference=true JavaScript=false
+U+fffa reference=true JavaScript=false
+U+fffb reference=true JavaScript=false
+withFormatContinuation.start: 8 BMP mismatches
+U+1c89 reference=true JavaScript=false
+U+1c8a reference=true JavaScript=false
+U+a7cb reference=true JavaScript=false
+U+a7cc reference=true JavaScript=false
+U+a7cd reference=true JavaScript=false
+U+a7da reference=true JavaScript=false
+U+a7db reference=true JavaScript=false
+U+a7dc reference=true JavaScript=false
+withFormatContinuation.part: 9 BMP mismatches
+U+0897 reference=true JavaScript=false
+U+1c89 reference=true JavaScript=false
+U+1c8a reference=true JavaScript=false
+U+a7cb reference=true JavaScript=false
+U+a7cc reference=true JavaScript=false
+U+a7cd reference=true JavaScript=false
+U+a7da reference=true JavaScript=false
+U+a7db reference=true JavaScript=false
+U+a7dc reference=true JavaScript=false
+generated.start: 0 BMP mismatches
+generated.part: 0 BMP mismatches
+high surrogate alone: U+d801; per-unit start/part=false/false
+low surrogate alone: U+dc00; per-unit start/part=false/false
+U+10400 pair: U+d801 U+dc00; per-unit start/part=false/false,false/false

@@ -8,6 +8,8 @@ export type TokenKind =
   | "False"
   | "In"
   | "Exactin"
+  | "Self"
+  | "Parent"
   | "As"
   | "Whitespace"
   | "Comment"

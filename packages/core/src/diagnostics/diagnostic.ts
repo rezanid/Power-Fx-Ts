@@ -17,6 +17,7 @@ export const DiagnosticCodes = {
   ReservedWord: "PFX1011",
   BadToken: "PFX1012",
   ColonExpected: "PFX1013",
+  UnexpectedUnicodeCharacter: "PFX1014",
   NameNotRecognized: "PFX2001",
   IncompatibleTypesForComparison: "PFX2002",
   InvalidFunctionArguments: "PFX2003",
@@ -46,6 +47,7 @@ export const DiagnosticCodes = {
   ColumnRenamedTwice: "PFX2027",
   ColumnAlreadyExists: "PFX2028",
   ColumnNameConflict: "PFX2029",
+  InvalidIdentifier: "PFX2030",
 } as const;
 
 export type DiagnosticCode = (typeof DiagnosticCodes)[keyof typeof DiagnosticCodes];
@@ -75,6 +77,7 @@ const TEMPLATES: Record<DiagnosticCode, string> = {
   PFX1011: "Use of a reserved word that is currently not supported.",
   PFX1012: "Unexpected characters. Characters are used in the formula in an unexpected way.",
   PFX1013: "Expected colon. We expect a colon (:) at this point in the formula.",
+  PFX1014: "Unexpected character 'U+{0}' at position '{1}' in the formula.",
   // Binder messages reuse upstream's English wording so compile-error expectations can match.
   PFX2001: "Name isn't valid. '{0}' isn't recognized.",
   PFX2002: "Incompatible types for comparison. These types can't be compared: {0}, {1}.",
@@ -108,6 +111,7 @@ const TEMPLATES: Record<DiagnosticCode, string> = {
   PFX2027: "The specified column '{0}' cannot be renamed twice.",
   PFX2028: "A column named '{0}' already exists.",
   PFX2029: "Column name conflict for '{0}'.",
+  PFX2030: "Name isn't valid. This identifier isn't recognized.",
 };
 
 export function formatMessage(code: DiagnosticCode, args: readonly string[]): string {

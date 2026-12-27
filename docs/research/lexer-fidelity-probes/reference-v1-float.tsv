@@ -1,0 +1,109 @@
+/Users/reza/.nuget/packages/microsoft.sourcelink.common/1.0.0/build/Microsoft.SourceLink.Common.targets(52,5): warning : Source control information is not available - the generated source link is empty. [/Users/reza/Code/copilot-worktrees/Power-Fx-Ts/rezanid-solid-tribble/upstream/Power-Fx/src/libraries/Microsoft.PowerFx.Transport.Attributes/Microsoft.PowerFx.Transport.Attributes.csproj]
+/Users/reza/.nuget/packages/microsoft.sourcelink.common/1.0.0/build/Microsoft.SourceLink.Common.targets(52,5): warning : Source control information is not available - the generated source link is empty. [/Users/reza/Code/copilot-worktrees/Power-Fx-Ts/rezanid-solid-tribble/upstream/Power-Fx/src/libraries/Microsoft.PowerFx.Core/Microsoft.PowerFx.Core.csproj]
+/Users/reza/.nuget/packages/microsoft.sourcelink.common/1.0.0/build/Microsoft.SourceLink.Common.targets(52,5): warning : Source control information is not available - the generated source link is empty. [/Users/reza/Code/copilot-worktrees/Power-Fx-Ts/rezanid-solid-tribble/upstream/Power-Fx/src/libraries/Microsoft.PowerFx.Interpreter/Microsoft.PowerFx.Interpreter.csproj]
+With({Self:1}, Self)
+   => Error 6-10: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 6-10: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 6-10: Expected colon. We expect a colon (:) at this point in the formula.|Error 10-11: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 10-11: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 10-11: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({'Self':1}, Self)
+   => Error 17-21: Name isn't valid. This identifier isn't recognized.
+With({'Self':1}, 'Self')
+   => OK
+With({Parent:1}, Parent)
+   => Error 6-12: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 6-12: Unexpected characters. The formula contains 'Parent' where 'Colon' is expected.|Error 6-12: Expected colon. We expect a colon (:) at this point in the formula.|Error 12-13: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 12-13: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 12-13: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({'Parent':1}, Parent)
+   => Error 19-25: Name isn't valid. This identifier isn't recognized.
+With({'Parent':1}, 'Parent')
+   => OK
+Self
+   => Error 0-4: Name isn't valid. This identifier isn't recognized.
+Parent
+   => Error 0-6: Name isn't valid. This identifier isn't recognized.
+self
+   => Error 0-4: Name isn't valid. 'self' isn't recognized.
+SELF
+   => Error 0-4: Name isn't valid. 'SELF' isn't recognized.
+Parent.Value
+   => Error 0-6: Name isn't valid. This identifier isn't recognized.|Error 6-12: The '.' operator cannot be used on Error values.
+With({'Self':1}, ThisRecord.Self)
+   => Error 28-32: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 28-32: Unexpected characters. The formula contains 'Self' where 'ParenClose' is expected.|Error 28-32: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 27-28: Name isn't valid. '_' isn't recognized.
+With({'Self':1}, ThisRecord.'Self')
+   => OK
+With({x:{'Parent':1}}, x.Parent)
+   => Error 25-31: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 25-31: Unexpected characters. The formula contains 'Parent' where 'ParenClose' is expected.|Error 25-31: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 24-25: Name isn't valid. '_' isn't recognized.
+With({x:{'Parent':1}}, x.'Parent')
+   => OK
+With({'𐐀':1}, 𐐀)
+   => Error 15-17: Unexpected character 'U+00010400' at position '15' in the formula.
+With({'𐐀':1}, '𐐀')
+   => OK
+With({𐐀:1}, 1)
+   => Error 6-8: Unexpected characters. The formula contains 'Error' where 'Ident' is expected.|Error 6-8: Unexpected characters. The formula contains 'Error' where 'Colon' is expected.|Error 6-8: Expected colon. We expect a colon (:) at this point in the formula.|Error 8-9: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 8-9: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 8-9: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({a‌b:1}, a‌b)
+   => OK
+With({'a‌b':1}, 'a‌b')
+   => OK
+With({Ⅻ:1}, Ⅻ)
+   => OK
+With({'SELF':1}, SELF)
+   => OK
+With({'self':1}, self)
+   => OK
+With({'self':1}, Self)
+   => Error 17-21: Name isn't valid. This identifier isn't recognized.
+Self.Width
+   => Error 0-4: Name isn't valid. This identifier isn't recognized.|Error 4-10: The '.' operator cannot be used on Error values.
+Parent.Width
+   => Error 0-6: Name isn't valid. This identifier isn't recognized.|Error 6-12: The '.' operator cannot be used on Error values.
+Self.
+   => Error 5-5: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 0-4: Name isn't valid. This identifier isn't recognized.|Error 4-5: The '.' operator cannot be used on Error values.
+Self.1
+   => Error 4-6: Expected operator. We expect an operator such as +, *, or & at this point in the formula.|Error 6-6: Expected an operand. The formula or expression expects a valid operand. For example, you can add the operand '2' to the expression ' 1 +_' so that the result is '3'. Or, you can add the operand "there" to the expression '"Hi "& _ ' so that the result is 'Hi there'.|Error 0-4: Name isn't valid. This identifier isn't recognized.
+(Self).Width
+   => Error 1-5: Name isn't valid. This identifier isn't recognized.|Error 6-12: The '.' operator cannot be used on Error values.
+(Parent).Value
+   => Error 1-7: Name isn't valid. This identifier isn't recognized.|Error 8-14: The '.' operator cannot be used on Error values.
+(((Self))).Width
+   => Error 3-7: Name isn't valid. This identifier isn't recognized.|Error 10-16: The '.' operator cannot be used on Error values.
+(((Parent))).Value
+   => Error 3-9: Name isn't valid. This identifier isn't recognized.|Error 12-18: The '.' operator cannot be used on Error values.
+((Self).Width).Height
+   => Error 2-6: Name isn't valid. This identifier isn't recognized.|Error 7-13: The '.' operator cannot be used on Error values.|Error 14-21: The '.' operator cannot be used on Error values.
+((Parent).Value).Name
+   => Error 2-8: Name isn't valid. This identifier isn't recognized.|Error 9-15: The '.' operator cannot be used on Error values.|Error 16-21: The '.' operator cannot be used on Error values.
+(Self).
+   => Error 7-7: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 1-5: Name isn't valid. This identifier isn't recognized.|Error 6-7: The '.' operator cannot be used on Error values.
+(Parent).
+   => Error 9-9: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 1-7: Name isn't valid. This identifier isn't recognized.|Error 8-9: The '.' operator cannot be used on Error values.
+((Self)).
+   => Error 9-9: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 2-6: Name isn't valid. This identifier isn't recognized.|Error 8-9: The '.' operator cannot be used on Error values.
+((Parent)).
+   => Error 11-11: Unexpected characters. The formula contains 'Eof' where 'Ident' is expected.|Error 2-8: Name isn't valid. This identifier isn't recognized.|Error 10-11: The '.' operator cannot be used on Error values.
+{Self:1}
+   => Error 1-5: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 1-5: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 1-5: Expected colon. We expect a colon (:) at this point in the formula.|Error 5-6: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 5-6: Unexpected characters. Characters are used in the formula in an unexpected way.
+{Parent:1}
+   => Error 1-7: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 1-7: Unexpected characters. The formula contains 'Parent' where 'Colon' is expected.|Error 1-7: Expected colon. We expect a colon (:) at this point in the formula.|Error 7-8: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 7-8: Unexpected characters. Characters are used in the formula in an unexpected way.
+record.Self
+   => Error 7-11: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 7-11: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 0-6: Name isn't valid. 'record' isn't recognized.|Error 6-7: The '.' operator cannot be used on Error values.
+record.Parent
+   => Error 7-13: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 7-13: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 0-6: Name isn't valid. 'record' isn't recognized.|Error 6-7: The '.' operator cannot be used on Error values.
+{Self:1}; 2
+   => Error 1-5: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 1-5: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 1-5: Expected colon. We expect a colon (:) at this point in the formula.|Error 5-6: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 5-6: Unexpected characters. Characters are used in the formula in an unexpected way.
+{Parent:1}; 2
+   => Error 1-7: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 1-7: Unexpected characters. The formula contains 'Parent' where 'Colon' is expected.|Error 1-7: Expected colon. We expect a colon (:) at this point in the formula.|Error 7-8: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 7-8: Unexpected characters. Characters are used in the formula in an unexpected way.
+With({Self:1}, Self); 2
+   => Error 6-10: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 6-10: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 6-10: Expected colon. We expect a colon (:) at this point in the formula.|Error 10-11: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 10-11: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 10-11: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({Parent:1}, Parent); 2
+   => Error 6-12: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 6-12: Unexpected characters. The formula contains 'Parent' where 'Colon' is expected.|Error 6-12: Expected colon. We expect a colon (:) at this point in the formula.|Error 12-13: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 12-13: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 12-13: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({x:{Self:1}}, x)
+   => Error 9-13: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 9-13: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 9-13: Expected colon. We expect a colon (:) at this point in the formula.|Error 13-14: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 13-14: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 13-14: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({x:{Parent:1}}, x)
+   => Error 9-15: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 9-15: Unexpected characters. The formula contains 'Parent' where 'Colon' is expected.|Error 9-15: Expected colon. We expect a colon (:) at this point in the formula.|Error 15-16: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 15-16: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 15-16: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({x:{Self:1}}, x); 2
+   => Error 9-13: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 9-13: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 9-13: Expected colon. We expect a colon (:) at this point in the formula.|Error 13-14: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 13-14: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 13-14: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+With({x:{Parent:1}}, x); 2
+   => Error 9-15: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 9-15: Unexpected characters. The formula contains 'Parent' where 'Colon' is expected.|Error 9-15: Expected colon. We expect a colon (:) at this point in the formula.|Error 15-16: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 15-16: Unexpected characters. The formula contains 'Colon' where 'ParenClose' is expected.|Error 15-16: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 4-5: Invalid number of arguments: received 1, expected 2.
+record.Self; 2
+   => Error 7-11: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 7-11: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 0-6: Name isn't valid. 'record' isn't recognized.|Error 6-7: The '.' operator cannot be used on Error values.
+record.Parent; 2
+   => Error 7-13: Unexpected characters. The formula contains 'Parent' where 'Ident' is expected.|Error 7-13: Unexpected characters. Characters are used in the formula in an unexpected way.|Error 0-6: Name isn't valid. 'record' isn't recognized.|Error 6-7: The '.' operator cannot be used on Error values.
+{Self:1]; 2
+   => Error 1-5: Unexpected characters. The formula contains 'Self' where 'Ident' is expected.|Error 1-5: Unexpected characters. The formula contains 'Self' where 'Colon' is expected.|Error 1-5: Expected colon. We expect a colon (:) at this point in the formula.|Error 5-6: Unexpected characters. The formula contains 'Colon' where 'CurlyClose' is expected.|Error 5-6: Unexpected characters. Characters are used in the formula in an unexpected way.
