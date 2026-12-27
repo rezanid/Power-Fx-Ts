@@ -36,6 +36,11 @@ export interface FunctionSignature {
   readonly name: string;
   readonly minArgs: number;
   readonly maxArgs: number;
+  /** Editor-facing parameter names; `repeatFrom` starts a repeating parameter sequence. */
+  readonly authoring?: {
+    readonly parameters: readonly string[];
+    readonly repeatFrom?: number;
+  };
   /** Arguments are evaluated on demand by the implementation (e.g. `If`). */
   readonly lazy: boolean;
   /** Called only when the argument count is within bounds. */
@@ -164,6 +169,7 @@ const IF_ERROR: FunctionSignature = {
   name: "IfError",
   minArgs: 2,
   maxArgs: Infinity,
+  authoring: { parameters: ["value", "fallback"], repeatFrom: 0 },
   lazy: true,
   check(argTypes) {
     const fold = foldIfError(argTypes);
@@ -330,6 +336,7 @@ const SCALAR_MATH = (
   name,
   minArgs: name === "Abs" || name === "Int" || name === "Trunc" ? 1 : 2,
   maxArgs: name === "Abs" || name === "Int" ? 1 : 2,
+  ...(name === "Round" ? { authoring: { parameters: ["number", "num_digits"] } } : {}),
   lazy: false,
   check(argTypes, numberMode) {
     const first = argTypes[0]!;

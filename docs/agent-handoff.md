@@ -1,5 +1,19 @@
 # Agent handoff: current state
 
+Editor-neutral diagnostics and signature help is the owner-selected milestone, implemented from
+merged PR #29 at `f357dd13b54b85a9188a74d0b6f489f99c153b12`. Scope, API and limitations:
+[`next.md`](milestones/next.md), [spec](milestones/0025-editor-authoring-milestone-spec.md) and
+[ADR 0025](adr/0025-editor-authoring.md). Independent review and owner acceptance are pending.
+The async schema-only diagnostics operation delegates to `Engine.check`; signature help supports
+`Round` and `IfError` using core syntax/tokens and shared metadata. It does not evaluate formulas.
+Review fixes after head `2442e79f33ba77b2e42481043da6dd0c95750d5d` make delimiter recovery follow
+parser boundaries and remove the argument-spread limit for wide calls. Full local build, 2,568
+tests, lint and formatting passed. Both compatibility profiles have byte-identical per-case
+verdicts against both that reviewed head and the merged baseline, including the existing `Text()`
+failure; see [comparison](research/editor-authoring-before-after.md). Final PR head and CI must be
+checked on GitHub, not inferred from these local checks. Follow-up review and owner acceptance
+remain pending.
+
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see
 [main run 43715281804](https://github.com/rezanid/Power-Fx-Ts/actions/runs/43715281804). This
@@ -52,7 +66,8 @@ localization extensibility review (PR #26) → scalar `Abs`, `Int`, `Trunc` (PR 
 | Compat runner, profiles, reports               | `packages/test-suite/src/*.ts`; committed `packages/test-suite/reports/*.engine.md`                                                                              |
 | Behavior tests and reference fixtures          | `packages/engine/test/*.test.ts`, `packages/engine/test/fixtures/*.json`                                                                                         |
 | Executable C# reference                        | `tools/reference-harness/Program.cs` (`eval`, `check`, `generate`, `parse`, `probe`, `showcolumns-probe`, `renamecolumns-probe`, `count-cast-probe`, `case-map`) |
-| Language service, serialization, test-runner   | `packages/language-service`, `packages/serialization`, `packages/test-runner`: skeletal, not yet in scope                                                        |
+| Language service                               | `packages/language-service`: diagnostics and bounded signature help; completion/hover remain skeletal                                                            |
+| Serialization, test-runner                     | `packages/serialization`, `packages/test-runner`: skeletal                                                                                                       |
 
 ## Accepted decisions (details in ADRs)
 
@@ -316,9 +331,8 @@ owner's behalf by documentation PRs; the owner may update the labels separately.
 
 ## Next
 
-`IfError` is the current owner-approved milestone, implemented from baseline `26a5dbc`. See ADR
-0024, its milestone spec, and `docs/research/iferror-before-after.md`. Do not start another
-milestone before independent review and owner acceptance; other candidates in
+Editor-neutral diagnostics and signature help is the current owner-selected milestone. Do not start
+another milestone before independent review and owner acceptance; other candidates in
 `docs/research/powerfx-coverage-inventory.md` remain proposals.
 
 ## Merged milestone: scalar Abs / Int / Trunc (PR #27)
@@ -387,6 +401,7 @@ milestone before independent review and owner acceptance; other candidates in
   transitions. The `Text()` failure remains unchanged. See
   `docs/research/iferror-before-after.md`.
 - Local build, all 2,512 tests, lint, formatting, and both final compatibility runs passed at
-  implementation commit `4038dc24151c864d6de6948fff51ff00894b3d3f`. Draft PR #29 is open; verify its
-  current head and CI status in GitHub before any further work. Independent review and owner
-  acceptance remain pending.
+  implementation commit `4038dc24151c864d6de6948fff51ff00894b3d3f`. PR #29 merged at
+  `f357dd13b54b85a9188a74d0b6f489f99c153b12`; its `build` check and the merge's
+  [main CI](https://github.com/rezanid/Power-Fx-Ts/actions/runs/49005587859) succeeded.
+  GitHub reports no submitted reviews on PR #29; do not infer independent review.
