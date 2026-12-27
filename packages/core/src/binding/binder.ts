@@ -218,6 +218,11 @@ function isSystemErrorType(type: FormulaType): boolean {
     : type.kind === "Table" && (type.system === "Error" || type.row.system === "Error");
 }
 
+function controlReferenceRoot(node: ExpressionNode): "Self" | "Parent" | undefined {
+  if (node.kind === "Self" || node.kind === "Parent") return node.kind;
+  return node.kind === "DottedName" ? controlReferenceRoot(node.left) : undefined;
+}
+
 class Binder {
   readonly diagnostics: Diagnostic[] = [];
   readonly unsupported: UnsupportedFeature[] = [];
@@ -360,6 +365,10 @@ class Binder {
         }
         return { kind: "Variable", name: variable.name, span: node.span, type: variable.type };
       }
+      case "Self":
+      case "Parent":
+        this.report(DiagnosticCodes.InvalidIdentifier, node.span);
+        return this.invalid(node.span);
       case "DottedName":
         return this.bindDotted(node);
       case "Record":
@@ -1306,6 +1315,10 @@ class Binder {
    * value, as upstream does.
    */
   private bindDotted(node: DottedNameNode): BoundNode {
+    const controlRoot = controlReferenceRoot(node.left);
+    if (node.right.kind === "Name" && controlRoot !== undefined) {
+      return this.notSupported(`${controlRoot} control access`, node.span);
+    }
     // Built-in upstream enums are not modelled; other unknown roots fall through to the normal
     // unknown-name diagnostic.
     if (

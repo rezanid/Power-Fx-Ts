@@ -1,13 +1,15 @@
-# Next milestone: lexer fidelity
+# Current milestone: lexer fidelity
 
-Owner-approved from baseline `d6ca54240589f191c9d41d3af0761eb88e190533`; implementation is paused
-for an owner decision on Unicode-category version skew found in the pre-implementation reference
-sweep. Evidence is in [the reference probes](../research/lexer-fidelity-probes/README.md).
+Owner-approved from baseline `d6ca54240589f191c9d41d3af0761eb88e190533`; implementation is complete
+on the current branch and awaiting final-head CI and independent review. The Unicode-category choice
+and implementation boundaries are recorded in [ADR 0026](../adr/0026-lexer-fidelity.md), with
+reference evidence in [the probes](../research/lexer-fidelity-probes/README.md).
 
-Scope is limited to dedicated Self/Parent syntax and hostless diagnostics, identifier boundaries
-including format-character continuation, and preservation of quoted identifiers and case
-sensitivity. Host controls, new functions, general grammar changes, and the separate audit cases
-`Sum()`, `Round([1.2], {a:1})`, and malformed syntax after unsupported interpolation are excluded.
+The slice adds dedicated Self/Parent syntax and hostless diagnostics, compact .NET 10.0.14-derived
+UTF-16 identifier ranges including format-character continuation, and preservation of quoted
+identifiers and case sensitivity. Host-dependent dotted access is explicitly unsupported; controls
+and host context are not implemented. New functions, general grammar changes, and the separate
+audit cases `Sum()`, `Round([1.2], {a:1})`, and malformed syntax after unsupported interpolation
+are excluded.
 
-Do not implement a runtime-specific exception table, generated Unicode classifier, or intentional
-compatibility deviation until the category-handling choice is approved.
+Do not start another milestone before independent review and owner acceptance.

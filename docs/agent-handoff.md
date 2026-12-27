@@ -7,10 +7,13 @@ The async schema-only diagnostics operation delegates to `Engine.check`; signatu
 `Round` and `IfError` without evaluating formulas. Per-case evidence is in
 [the comparison](research/editor-authoring-before-after.md).
 
-The current owner-approved milestone is lexer fidelity from that merge SHA. Before implementation,
-the pinned .NET 10.0.14 reference sweep and Node Unicode 15.1 comparison found category differences
-that require an owner decision. Probe evidence and the pause condition are in
-[`next.md`](milestones/next.md) and [the probe report](research/lexer-fidelity-probes/README.md).
+The current owner-approved milestone is lexer fidelity from that merge SHA. Dedicated Self/Parent
+syntax, hostless diagnostics, explicitly unsupported host-dependent dotted access, and a
+reference-derived UTF-16 BMP identifier classifier are implemented in the current branch. The
+generated table, exhaustive comparison, runtime provenance, and explicit refresh policy are
+recorded in [ADR 0026](adr/0026-lexer-fidelity.md) and
+[the probe report](research/lexer-fidelity-probes/README.md). Final-head CI and independent review
+remain required; do not start another milestone.
 
 IfError implementation baseline: `26a5dbcbbac40d287b18a366e2abfa9d794b9327` (PR #28 merge).
 The PR's `build` check and main CI for that merge SHA succeeded; see
@@ -329,7 +332,7 @@ owner's behalf by documentation PRs; the owner may update the labels separately.
 
 ## Next
 
-Lexer fidelity is paused pending the Unicode-category decision recorded in `docs/milestones/next.md`.
+Complete final-head CI and independent review for lexer fidelity, then wait for owner acceptance.
 Do not start a different milestone.
 
 ## Merged milestone: scalar Abs / Int / Trunc (PR #27)

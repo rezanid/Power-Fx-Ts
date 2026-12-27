@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import process from "node:process";
+import { URL, fileURLToPath } from "node:url";
 
 const referencePath = fileURLToPath(
   new URL("../../docs/research/lexer-fidelity-probes/identifier-char-classes.tsv", import.meta.url),
@@ -54,12 +55,12 @@ function isInRanges(ranges, codeUnit) {
   return false;
 }
 
-const current = {
+const baselineJavaScript = {
   start: /^[\p{L}\p{Nl}_]$/u,
   part: /^[\p{L}\p{Nl}\p{Nd}\p{Mn}\p{Mc}\p{Pc}_]$/u,
 };
 const withFormatContinuation = {
-  start: current.start,
+  start: baselineJavaScript.start,
   part: /^[\p{L}\p{Nl}\p{Nd}\p{Mn}\p{Mc}\p{Pc}\p{Cf}_]$/u,
 };
 
@@ -75,22 +76,22 @@ function mismatches(kind, classifier) {
   return result;
 }
 
-console.log(
-  `Node ${process.version}; V8 ${process.versions.v8}; Unicode ${process.versions.unicode}`,
+process.stdout.write(
+  `Node ${process.version}; V8 ${process.versions.v8}; Unicode ${process.versions.unicode}\n`,
 );
-console.log("UTF-16 BMP code units compared: 65536");
-for (const [name, classifiers] of Object.entries({ current, withFormatContinuation })) {
+process.stdout.write("UTF-16 BMP code units compared: 65536\n");
+for (const [name, classifiers] of Object.entries({ baselineJavaScript, withFormatContinuation })) {
   for (const kind of ["start", "part"]) {
     const differences = mismatches(kind, classifiers[kind]);
-    console.log(`${name}.${kind}: ${differences.length} BMP mismatches`);
+    process.stdout.write(`${name}.${kind}: ${differences.length} BMP mismatches\n`);
     if (differences.length > 0) {
-      console.log(
+      process.stdout.write(
         differences
           .map(
             ({ codeUnit, expected, actual }) =>
               `U+${codeUnit.toString(16).padStart(4, "0")} reference=${expected} JavaScript=${actual}`,
           )
-          .join("\n"),
+          .join("\n") + "\n",
       );
     }
   }
@@ -103,7 +104,7 @@ for (const kind of ["start", "part"]) {
       differenceCount++;
     }
   }
-  console.log(`generated.${kind}: ${differenceCount} BMP mismatches`);
+  process.stdout.write(`generated.${kind}: ${differenceCount} BMP mismatches\n`);
   if (differenceCount !== 0) throw new Error(`Generated ${kind} ranges differ from reference`);
 }
 
@@ -112,8 +113,8 @@ for (const [name, units] of [
   ["low surrogate alone", [0xdc00]],
   ["U+10400 pair", [0xd801, 0xdc00]],
 ]) {
-  console.log(
+  process.stdout.write(
     `${name}: ${units.map((unit) => `U+${unit.toString(16).padStart(4, "0")}`).join(" ")}; ` +
-      `per-unit start/part=${units.map((unit) => `${current.start.test(String.fromCharCode(unit))}/${current.part.test(String.fromCharCode(unit))}`).join(",")}`,
+      `per-unit start/part=${units.map((unit) => `${baselineJavaScript.start.test(String.fromCharCode(unit))}/${baselineJavaScript.part.test(String.fromCharCode(unit))}`).join(",")}\n`,
   );
 }

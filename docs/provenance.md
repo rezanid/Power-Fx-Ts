@@ -6,7 +6,8 @@ Every file or test corpus derived from Microsoft Power Fx is recorded here.
 
 No upstream code has been copied. Diagnostic message templates PFX2001–PFX2006 and PFX2024–PFX2028
 reuse the English wording of upstream `src/strings/PowerFxResources.en-US.resx` (MIT, Copyright
-Microsoft Corporation) so compile-error expectations match; the binder, evaluator and number
+Microsoft Corporation) so compile-error expectations match. PFX1014 and PFX2030 match pinned
+reference diagnostics captured by the lexer-fidelity probes. The binder, evaluator and number
 formatting are original,
 informed by corpus behavior and `BaseRunner.cs`. The test-suite reader (`packages/test-suite/src/txt-format.ts`,
 `profile.ts`, `runner.ts`) is an original implementation of the upstream `.txt` format and applicability

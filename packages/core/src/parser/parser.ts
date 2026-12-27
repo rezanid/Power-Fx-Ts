@@ -57,6 +57,8 @@ const enum Prec {
 
 const STARTS_OPERAND_AFTER_OPERAND: ReadonlySet<TokenKind> = new Set([
   "Ident",
+  "Self",
+  "Parent",
   "Number",
   "String",
   "True",
@@ -354,6 +356,10 @@ class Parser {
       case "False":
         this.next();
         return { kind: "BooleanLiteral", value: t.kind === "True", span: t.span };
+      case "Self":
+      case "Parent":
+        this.next();
+        return { kind: t.kind, span: t.span };
       case "Minus": {
         this.next();
         const operand = this.parseExpr(Prec.PrefixUnary);

@@ -120,6 +120,57 @@ describe("record literals", () => {
     expect(await run("{a: 1/0}")).toBe("{a:Error:Div0}");
     expect(await run("{a: 1/0}.a")).toBe("Error:Div0");
   });
+
+  it("keeps Self and Parent special and requires escaping record/member names", async () => {
+    for (const numberMode of ["float", "decimal"] as const) {
+      const profileEngine = new Engine({ numberMode });
+      for (const formula of [
+        "With({Self:1}, Self)",
+        "With({'Self':1}, Self)",
+        "With({Parent:1}, Parent)",
+        "With({'Parent':1}, Parent)",
+        "With({'𐐀':1}, 𐐀)",
+        "With({𐐀:1}, 1)",
+        "Parent",
+        "Self",
+      ]) {
+        const result = await profileEngine.evaluate(formula);
+        expect(result.kind, `${numberMode}: ${formula}`).toBe("invalid");
+        if (
+          result.kind === "invalid" &&
+          formula !== "With({Self:1}, Self)" &&
+          formula !== "With({Parent:1}, Parent)" &&
+          !formula.includes("𐐀")
+        ) {
+          expect(result.diagnostics.map((diagnostic) => diagnostic.message)).toContain(
+            "Name isn't valid. This identifier isn't recognized.",
+          );
+          expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain("PFX2030");
+        }
+      }
+
+      for (const formula of [
+        "With({'Self':1}, 'Self')",
+        "With({'𐐀':1}, '𐐀')",
+        "With({x:{'Parent':1}}, x.'Parent')",
+        "With({'SELF':1}, SELF)",
+        "With({'self':1}, self)",
+        "With({'parent':1}, parent)",
+        "With({'Self':1}, ThisRecord.'Self')",
+        "With({'a‌b':1}, a‌b)",
+      ]) {
+        expect(await profileEngine.evaluate(formula), `${numberMode}: ${formula}`).toMatchObject({
+          kind: "value",
+        });
+      }
+      expect((await profileEngine.evaluate("Self.Width")).kind).toBe("unsupported");
+      expect((await profileEngine.evaluate("Parent.Width")).kind).toBe("unsupported");
+      expect((await profileEngine.evaluate("Self.")).kind).toBe("invalid");
+      expect((await profileEngine.evaluate("With({x:{'Parent':1}}, x.Parent)")).kind).toBe(
+        "invalid",
+      );
+    }
+  });
 });
 
 describe("With", () => {

@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import process from "node:process";
+import { URL, fileURLToPath } from "node:url";
 import prettier from "prettier";
 
 const sourcePath = fileURLToPath(
@@ -53,4 +54,4 @@ writeFileSync(
   targetPath,
   await prettier.format(output, { ...prettierOptions, filepath: targetPath }),
 );
-console.log(`Wrote ${targetPath}`);
+process.stdout.write(`Wrote ${targetPath}\n`);

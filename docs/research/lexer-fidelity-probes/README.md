@@ -25,7 +25,7 @@ Comparing a per-code-unit JavaScript property-escape classifier with the referen
 
 | Classifier                                                        | Start mismatches | Continuation mismatches |
 | ----------------------------------------------------------------- | ---------------: | ----------------------: |
-| Current categories (L, Nl, Nd, Mn, Mc, Pc, underscore)            |                8 |                      52 |
+| Baseline categories (L, Nl, Nd, Mn, Mc, Pc, underscore)           |                8 |                      52 |
 | Same categories plus Cf continuation, tested per UTF-16 code unit |                8 |                       9 |
 
 Every listed mismatch is accepted by the .NET reference but unassigned by the captured Node Unicode

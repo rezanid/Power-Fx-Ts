@@ -1,6 +1,6 @@
 Node v22.4.0; V8 12.4.254.21-node.15; Unicode 15.1
 UTF-16 BMP code units compared: 65536
-current.start: 8 BMP mismatches
+baselineJavaScript.start: 8 BMP mismatches
 U+1c89 reference=true JavaScript=false
 U+1c8a reference=true JavaScript=false
 U+a7cb reference=true JavaScript=false
@@ -9,7 +9,7 @@ U+a7cd reference=true JavaScript=false
 U+a7da reference=true JavaScript=false
 U+a7db reference=true JavaScript=false
 U+a7dc reference=true JavaScript=false
-current.part: 52 BMP mismatches
+baselineJavaScript.part: 52 BMP mismatches
 U+00ad reference=true JavaScript=false
 U+0600 reference=true JavaScript=false
 U+0601 reference=true JavaScript=false
